@@ -12,21 +12,29 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "postinstall": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:migrate:test": "DATABASE_URL=postgresql://ticket:ticket@localhost:5435/ticket_test?schema=public prisma migrate deploy"
   },
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "bcrypt": "6.0.0",
     "express": "^5.3.0",
+    "jsonwebtoken": "9.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@swc/core": "^1.16.30",
     "@swc/jest": "^0.2.39",
+    "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.12",
     "@types/supertest": "^7.2.1",
     "dotenv": "^18.0.10",
