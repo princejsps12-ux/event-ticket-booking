@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { EventCard } from '@/components/EventCard';
 import { Button } from '@/components/ui/Button';
 import { LinkButton } from '@/components/ui/LinkButton';
@@ -19,6 +20,8 @@ function EventsSkeleton() {
 
 export function AdminEventsPage() {
   const { status, events, error, isRefreshing, reload } = useEvents(NO_FILTERS);
+  // A page that just did something (created an event) hands over a message to show once.
+  const notice = (useLocation().state as { notice?: string } | null)?.notice;
 
   return (
     <>
@@ -26,6 +29,12 @@ export function AdminEventsPage() {
         <h1 className="font-display text-4xl font-bold sm:text-5xl">Manage events</h1>
         <LinkButton to="/admin/events/new">Create event</LinkButton>
       </div>
+
+      {notice && (
+        <div className="mt-6">
+          <Notice tone="info">{notice}</Notice>
+        </div>
+      )}
 
       <div className="mt-8" aria-busy={status === 'loading' || isRefreshing}>
         {status === 'loading' && (
