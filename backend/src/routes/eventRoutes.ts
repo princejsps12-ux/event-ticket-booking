@@ -20,7 +20,7 @@ export function createEventRouter(controller: EventController, tokens: TokenServ
   // Nothing under /api/events is public, so authentication guards the whole router.
   router.use(authenticate(tokens));
 
-  router.get('/', controller.list);
+  router.get('/', controller.listUpcoming);
   router.get('/search', validateQuery(searchEventsSchema), controller.search);
 
   router.post('/', requireAdmin, validateBody(createEventSchema), controller.create);
@@ -31,7 +31,7 @@ export function createEventRouter(controller: EventController, tokens: TokenServ
     validateBody(updateEventSchema),
     controller.update,
   );
-  router.delete('/:id', requireAdmin, validateParams(eventIdParamsSchema), controller.remove);
+  router.delete('/:id', requireAdmin, validateParams(eventIdParamsSchema), controller.delete);
   router.post(
     '/:id/add-seats',
     requireAdmin,

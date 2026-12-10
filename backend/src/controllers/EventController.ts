@@ -24,12 +24,12 @@ export class EventController {
     res.status(200).json(await this.eventService.addSeats(req.params.id, req.body.seats));
   };
 
-  remove = async (req: Request<WithId>, res: Response): Promise<void> => {
+  delete = async (req: Request<WithId>, res: Response): Promise<void> => {
     await this.eventService.delete(req.params.id);
     res.status(204).send();
   };
 
-  list = async (_req: Request, res: Response): Promise<void> => {
+  listUpcoming = async (_req: Request, res: Response): Promise<void> => {
     res.status(200).json(await this.eventService.listUpcoming());
   };
 

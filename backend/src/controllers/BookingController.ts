@@ -12,7 +12,7 @@ function currentUserId(req: Request): string {
 export class BookingController {
   constructor(private readonly bookingService: BookingService) {}
 
-  listMine = async (req: Request, res: Response): Promise<void> => {
+  listForUser = async (req: Request, res: Response): Promise<void> => {
     res.status(200).json(await this.bookingService.listForUser(currentUserId(req)));
   };
 
