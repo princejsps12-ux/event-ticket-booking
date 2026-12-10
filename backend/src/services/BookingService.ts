@@ -28,7 +28,7 @@ export class BookingService {
       throw new ForbiddenError('You can only cancel your own bookings');
 
     const now = this.now();
-    const cancelled = await this.bookings.cancel({ id: bookingId, now });
+    const cancelled = await this.bookings.cancel({ id: bookingId, cancelledAt: now });
     if (cancelled) return cancelled;
 
     // Nothing was cancelled: say why, from the booking as it is now (not as we read it above,
@@ -41,7 +41,7 @@ export class BookingService {
 
   async book(userId: string, eventId: string, tickets: number): Promise<Booking> {
     const now = this.now();
-    const booking = await this.bookings.bookTickets({ userId, eventId, tickets, now });
+    const booking = await this.bookings.bookTickets({ userId, eventId, tickets, bookedAt: now });
     if (booking) return booking;
 
     // Nothing was booked. The repository only knows "no row matched", so find out why. A started

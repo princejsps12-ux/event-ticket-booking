@@ -1,14 +1,20 @@
 import { Booking, BookingWithEvent, NewBooking } from '../domain/booking';
 
 export interface BookTicketsRequest extends NewBooking {
-  /** The instant the request is judged at: only events starting after it can be booked. */
-  now: Date;
+  /**
+   * The instant of the booking. It is recorded as bookedAt and is also the instant the request is
+   * judged at: only events starting after it can be booked.
+   */
+  bookedAt: Date;
 }
 
 export interface CancelBookingRequest {
   id: string;
-  /** The instant of cancellation, recorded as cancelledAt. */
-  now: Date;
+  /**
+   * The instant of cancellation. It is recorded as cancelledAt and is also the instant the
+   * request is judged at: only events starting after it can be cancelled.
+   */
+  cancelledAt: Date;
 }
 
 export interface BookingRepository {

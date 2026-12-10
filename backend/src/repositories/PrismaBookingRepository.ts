@@ -36,14 +36,14 @@ export class PrismaBookingRepository implements BookingRepository {
     return row && toBookingWithEvent(row);
   }
 
-  async cancel({ id, now }: CancelBookingRequest): Promise<Booking | null> {
+  async cancel({ id, cancelledAt }: CancelBookingRequest): Promise<Booking | null> {
     try {
       return await this.prisma.$transaction(async (tx) => {
         // The seats are returned only if THIS statement flipped the status: a concurrent cancel
         // finds the row already CANCELLED, matches nothing and gives nothing back.
         const booking = await tx.booking.update({
-          where: { id, status: 'CONFIRMED', event: { dateTime: { gt: now } } },
-          data: { status: 'CANCELLED', cancelledAt: now },
+          where: { id, status: 'CONFIRMED', event: { dateTime: { gt: cancelledAt } } },
+          data: { status: 'CANCELLED', cancelledAt },
         });
         await tx.event.update({
           where: { id: booking.eventId },
@@ -61,14 +61,14 @@ export class PrismaBookingRepository implements BookingRepository {
     userId,
     eventId,
     tickets,
-    now,
+    bookedAt,
   }: BookTicketsRequest): Promise<Booking | null> {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const event = await tx.event.update({
           // The guard lives in the UPDATE itself: a read-then-write would let two requests both
           // see the last seat. Postgres re-checks it against the latest committed row.
-          where: { id: eventId, seatsAvailable: { gte: tickets }, dateTime: { gt: now } },
+          where: { id: eventId, seatsAvailable: { gte: tickets }, dateTime: { gt: bookedAt } },
           data: { seatsAvailable: { decrement: tickets } },
         });
         // The price comes from the row we just updated, so it is the price at booking time.
@@ -77,6 +77,7 @@ export class PrismaBookingRepository implements BookingRepository {
             userId,
             eventId,
             tickets,
+            bookedAt,
             unitPrice: event.ticketPrice,
             totalPrice: event.ticketPrice.mul(tickets),
           },
