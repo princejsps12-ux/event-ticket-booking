@@ -62,4 +62,21 @@ describe('GET /api/events/search', () => {
       expect(codes(await search({ name: '  ' }))).toEqual(['A', 'B', 'C']);
     });
   });
+
+  describe('venue filter', () => {
+    beforeEach(async () => {
+      await createEvent({ code: 'A', venue: 'Madison Square Garden', dateTime: daysFromNow(1) });
+      await createEvent({ code: 'B', venue: 'Royal Albert Hall', dateTime: daysFromNow(2) });
+      await createEvent({ code: 'C', venue: 'Garden Theatre', dateTime: daysFromNow(3) });
+    });
+
+    it('matches part of the venue, ignoring case', async () => {
+      expect(codes(await search({ venue: 'GARDEN' }))).toEqual(['A', 'C']);
+      expect(codes(await search({ venue: 'albert' }))).toEqual(['B']);
+    });
+
+    it('treats % and _ literally', async () => {
+      expect(codes(await search({ venue: '%' }))).toEqual([]);
+    });
+  });
 });
