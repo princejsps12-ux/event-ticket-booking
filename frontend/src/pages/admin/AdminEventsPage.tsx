@@ -142,7 +142,7 @@ export function AdminEventsPage() {
           onConfirm={() => void deleteAction.run()}
           onClose={dismissDelete}
         >
-          {`“${toDelete.name}” will be removed for good. An event that has bookings, cancelled ones included, cannot be deleted.`}
+          {`“${toDelete.name}” will be removed for good.`}
         </ConfirmDialog>
       )}
     </>
