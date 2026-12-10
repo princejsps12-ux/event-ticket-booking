@@ -1,0 +1,81 @@
+import request from 'supertest';
+import { createApp } from '../../src/app';
+import { prisma } from '../../src/lib/prisma';
+import { bearerFor } from '../helpers/auth';
+import { createEvent, createUser, resetDb } from '../helpers/db';
+
+describe('POST /api/events/:id/book', () => {
+  const app = createApp();
+
+  beforeEach(resetDb);
+
+  type Booker = Awaited<ReturnType<typeof createUser>>;
+
+  const book = (user: Booker, eventId: string, body: unknown) =>
+    request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set('Authorization', bearerFor(user))
+      .send(body as object);
+
+  const seatsOf = async (id: string) =>
+    (await prisma.event.findUniqueOrThrow({ where: { id } })).seatsAvailable;
+
+  it('requires login', async () => {
+    const event = await createEvent();
+
+    const response = await request(app).post(`/api/events/${event.id}/book`).send({ tickets: 1 });
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('confirms the booking for the logged-in user and returns it with 201', async () => {
+    const user = await createUser();
+    const event = await createEvent({ ticketPrice: '50.00' });
+
+    const response = await book(user, event.id, { tickets: 2 });
+
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual({
+      id: expect.any(String),
+      userId: user.id,
+      eventId: event.id,
+      tickets: 2,
+      unitPrice: '50.00',
+      totalPrice: '100.00',
+      status: 'CONFIRMED',
+      bookedAt: expect.any(String),
+      cancelledAt: null,
+    });
+  });
+
+  it('stores the booking: user, event, tickets, prices, status and bookedAt', async () => {
+    const user = await createUser();
+    const event = await createEvent({ ticketPrice: '50.00' });
+    const before = Date.now();
+
+    const response = await book(user, event.id, { tickets: 2 });
+
+    const stored = await prisma.booking.findUniqueOrThrow({ where: { id: response.body.id } });
+    expect(stored).toMatchObject({
+      userId: user.id,
+      eventId: event.id,
+      tickets: 2,
+      status: 'CONFIRMED',
+      cancelledAt: null,
+    });
+    expect(stored.unitPrice.toFixed(2)).toBe('50.00');
+    expect(stored.totalPrice.toFixed(2)).toBe('100.00');
+    expect(stored.bookedAt.getTime()).toBeGreaterThanOrEqual(before - 1000);
+    expect(stored.bookedAt.getTime()).toBeLessThanOrEqual(Date.now() + 1000);
+  });
+
+  it('takes the tickets off seatsAvailable', async () => {
+    const user = await createUser();
+    const event = await createEvent({ seatsAvailable: 10 });
+
+    await book(user, event.id, { tickets: 3 });
+
+    expect(await seatsOf(event.id)).toBe(7);
+  });
+});
