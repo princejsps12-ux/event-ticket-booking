@@ -143,6 +143,17 @@ errors, checked by running it) and then green; no green commit touches `frontend
   on :3100 and Vite on :5180, because :3000 and :5173 were held by another project. Screenshots
   were taken with `puppeteer-core` from a scratch folder, as in part 1.
 
+## Frontend part 2 follow-ups (`0a0642d` to `7e626a4`)
+
+- `0a0642d` (red, 409 on cancel leaves only Close): one of its tests, "the confirm button stays
+  after a 500", passed on arrival because retry was already the behaviour. It guards against
+  regressing it, but was never red. The other new tests failed on assertions.
+- `79ce912` is a `test:` commit that sits between the red and the green. The new behaviour made an
+  older test obsolete (it hit a 409 and then clicked "Keep booking", which no longer exists after a
+  409), so the test was updated to click "Close" in its own commit and the green did not touch
+  `tests/`. The green first failed that test, which is how it was found.
+- `912ebd8` (`chore`) adds the `check` npm script to both packages; no behaviour, no test.
+
 ## Other things a reviewer may spot
 
 - `a68270c` moved to "TypeScript 7" module resolution, then `1c6d027` pinned TypeScript 6.0.
