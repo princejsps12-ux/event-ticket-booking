@@ -1,5 +1,6 @@
 import express, { Express } from 'express';
 import { buildContainer } from './container';
+import { errorHandler } from './middleware/errorHandler';
 import { createAuthRouter } from './routes/authRoutes';
 
 export function createApp(): Express {
@@ -13,6 +14,8 @@ export function createApp(): Express {
   });
 
   app.use('/api/auth', createAuthRouter(container.authController));
+
+  app.use(errorHandler);
 
   return app;
 }

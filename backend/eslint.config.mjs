@@ -10,6 +10,9 @@ export default tseslint.config(
   prettier,
   {
     languageOptions: { globals: { ...globals.node } },
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
   },
   {
     files: ['jest.config.js'],
