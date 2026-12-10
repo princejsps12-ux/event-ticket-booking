@@ -18,6 +18,11 @@ export class EventService {
     return event;
   }
 
+  async delete(id: string): Promise<void> {
+    const deleted = await this.events.delete(id);
+    if (!deleted) throw new EventNotFoundError();
+  }
+
   listUpcoming(): Promise<Event[]> {
     return this.events.find({ startsFrom: this.now() });
   }

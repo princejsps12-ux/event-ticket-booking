@@ -36,7 +36,7 @@ export function createEventRouter(controller: EventController, tokens: TokenServ
     validateBody(updateEventSchema),
     controller.update,
   );
-  router.delete('/:id', requireAdmin, notImplemented);
+  router.delete('/:id', requireAdmin, validateParams(eventIdParamsSchema), controller.remove);
   router.post('/:id/add-seats', requireAdmin, notImplemented);
 
   return router;

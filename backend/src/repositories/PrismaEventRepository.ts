@@ -53,6 +53,16 @@ export class PrismaEventRepository implements EventRepository {
     }
   }
 
+  async delete(id: string): Promise<boolean> {
+    try {
+      await this.prisma.event.delete({ where: { id } });
+      return true;
+    } catch (error) {
+      if (isKnownError(error, RECORD_NOT_FOUND)) return false;
+      throw error;
+    }
+  }
+
   async find({
     startsFrom,
     startsTo,
