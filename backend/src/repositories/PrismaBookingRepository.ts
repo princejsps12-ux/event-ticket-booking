@@ -1,6 +1,8 @@
 import { Booking, NewBooking } from '../domain/booking';
-import { PrismaClient } from '../generated/prisma/client';
+import { Prisma, PrismaClient } from '../generated/prisma/client';
 import { BookingRepository } from './BookingRepository';
+
+const RECORD_NOT_FOUND = 'P2025';
 
 type BookingRow = Awaited<ReturnType<PrismaClient['booking']['create']>>;
 
@@ -12,23 +14,34 @@ function toBooking(row: BookingRow): Booking {
 export class PrismaBookingRepository implements BookingRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  bookTickets({ userId, eventId, tickets }: NewBooking): Promise<Booking> {
-    return this.prisma.$transaction(async (tx) => {
-      const event = await tx.event.update({
-        where: { id: eventId },
-        data: { seatsAvailable: { decrement: tickets } },
+  async bookTickets({ userId, eventId, tickets }: NewBooking): Promise<Booking | null> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const event = await tx.event.update({
+          where: { id: eventId },
+          data: { seatsAvailable: { decrement: tickets } },
+        });
+        // The price comes from the row we just updated, so it is the price at booking time.
+        const booking = await tx.booking.create({
+          data: {
+            userId,
+            eventId,
+            tickets,
+            unitPrice: event.ticketPrice,
+            totalPrice: event.ticketPrice.mul(tickets),
+          },
+        });
+        return toBooking(booking);
       });
-      // The price comes from the row we just updated, so it is the price at booking time.
-      const booking = await tx.booking.create({
-        data: {
-          userId,
-          eventId,
-          tickets,
-          unitPrice: event.ticketPrice,
-          totalPrice: event.ticketPrice.mul(tickets),
-        },
-      });
-      return toBooking(booking);
-    });
+    } catch (error) {
+      // No row matched, so nothing was written and the transaction rolled back.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === RECORD_NOT_FOUND
+      ) {
+        return null;
+      }
+      throw error;
+    }
   }
 }
