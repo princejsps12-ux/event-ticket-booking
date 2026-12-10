@@ -1,8 +1,13 @@
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useApi } from '@/api/ApiContext';
+import type { EventDto } from '@/api/types';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EventCard } from '@/components/EventCard';
 import { Button } from '@/components/ui/Button';
 import { LinkButton } from '@/components/ui/LinkButton';
 import { Notice } from '@/components/ui/Notice';
+import { useAction } from '@/hooks/useAction';
 import { NO_FILTERS, useEvents } from '@/hooks/useEvents';
 
 function EventsSkeleton() {
@@ -17,13 +22,56 @@ function EventsSkeleton() {
 
 export function AdminEventsPage() {
   const { status, events, error, isRefreshing, reload } = useEvents(NO_FILTERS);
+  const { events: eventsApi } = useApi();
+
   // A page that just did something (created an event) hands over a message to show once.
-  const notice = (useLocation().state as { notice?: string } | null)?.notice;
+  const handedOver = (useLocation().state as { notice?: string } | null)?.notice;
+  const [doneHere, setDoneHere] = useState<string | null>(null);
+  const notice = doneHere ?? handedOver;
+
+  const [toDelete, setToDelete] = useState<EventDto | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const deletedId = useRef<string | null>(null);
+
+  const deleteAction = useAction(async () => {
+    if (!toDelete) return;
+    await eventsApi.remove(toDelete.id);
+    deletedId.current = toDelete.id;
+    setDoneHere(`Deleted “${toDelete.name}”`);
+    setToDelete(null);
+    reload();
+  });
+
+  // The Delete button leaves with its card, so once the refreshed list no longer has the event
+  // focus goes to the page heading instead of falling back to the top of the document.
+  useEffect(() => {
+    if (deletedId.current && events && !events.some((event) => event.id === deletedId.current)) {
+      deletedId.current = null;
+      headingRef.current?.focus();
+    }
+  }, [events]);
+
+  function askToDelete(event: EventDto) {
+    deleteAction.reset();
+    setDoneHere(null);
+    setToDelete(event);
+  }
+
+  function dismissDelete() {
+    deleteAction.reset();
+    setToDelete(null);
+  }
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-4xl font-bold sm:text-5xl">Manage events</h1>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-display text-4xl font-bold outline-offset-4 sm:text-5xl"
+        >
+          Manage events
+        </h1>
         <LinkButton to="/admin/events/new">Create event</LinkButton>
       </div>
 
@@ -67,15 +115,34 @@ export function AdminEventsPage() {
                   <p className="font-mono text-xs tracking-widest text-ink-soft uppercase">
                     {event.code}
                   </p>
-                  <LinkButton variant="secondary" to={`/admin/events/${event.id}/edit`}>
-                    Edit
-                  </LinkButton>
+                  <div className="flex flex-wrap gap-2">
+                    <LinkButton variant="secondary" to={`/admin/events/${event.id}/edit`}>
+                      Edit
+                    </LinkButton>
+                    <Button variant="secondary" onClick={() => askToDelete(event)}>
+                      Delete
+                    </Button>
+                  </div>
                 </EventCard>
               </li>
             ))}
           </ul>
         )}
       </div>
+
+      {toDelete && (
+        <ConfirmDialog
+          title="Delete this event?"
+          confirmLabel="Yes, delete it"
+          closeLabel="Keep event"
+          pending={deleteAction.pending}
+          error={deleteAction.error}
+          onConfirm={() => void deleteAction.run()}
+          onClose={dismissDelete}
+        >
+          {`“${toDelete.name}” will be removed for good. An event that has bookings, cancelled ones included, cannot be deleted.`}
+        </ConfirmDialog>
+      )}
     </>
   );
 }
