@@ -207,6 +207,62 @@ describe('My bookings page', () => {
     expect(dialog).toBeInTheDocument();
   });
 
+  it('leaves only a Close button after a 409, since confirming again cannot work', async () => {
+    mockBackend([[makeBooking({ event: { name: 'Rock Night' } })]], () =>
+      HttpResponse.json(
+        { error: { code: 'BOOKING_ALREADY_CANCELLED', message: 'Booking already cancelled' } },
+        { status: 409 },
+      ),
+    );
+    await renderBookings();
+    await screen.findByRole('heading', { name: 'Rock Night' });
+    const user = userEvent.setup();
+
+    await user.click(ticketFor('Rock Night').getByRole('button', { name: 'Cancel booking' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }));
+
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Yes, cancel it' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Keep booking' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps the confirm button after a failure that may pass on a retry', async () => {
+    mockBackend([[makeBooking({ event: { name: 'Rock Night' } })]], () =>
+      HttpResponse.json(
+        { error: { code: 'INTERNAL', message: 'The server is having trouble' } },
+        { status: 500 },
+      ),
+    );
+    await renderBookings();
+    await screen.findByRole('heading', { name: 'Rock Night' });
+    const user = userEvent.setup();
+
+    await user.click(ticketFor('Rock Night').getByRole('button', { name: 'Cancel booking' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }));
+
+    await screen.findByRole('alert');
+    expect(screen.getByRole('button', { name: 'Yes, cancel it' })).toBeEnabled();
+  });
+
+  it('shows the confirm button again when the dialog is opened after a 409', async () => {
+    mockBackend([[makeBooking({ event: { name: 'Rock Night' } })]], () =>
+      HttpResponse.json({ error: { code: 'X', message: 'Nope' } }, { status: 409 }),
+    );
+    await renderBookings();
+    await screen.findByRole('heading', { name: 'Rock Night' });
+    const user = userEvent.setup();
+
+    await user.click(ticketFor('Rock Night').getByRole('button', { name: 'Cancel booking' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(ticketFor('Rock Night').getByRole('button', { name: 'Cancel booking' }));
+
+    expect(screen.getByRole('button', { name: 'Yes, cancel it' })).toBeInTheDocument();
+  });
+
   it('forgets an old error when the dialog is opened again', async () => {
     mockBackend([[makeBooking({ event: { name: 'Rock Night' } })]], () =>
       HttpResponse.json(

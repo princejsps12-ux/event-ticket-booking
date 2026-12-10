@@ -108,6 +108,13 @@ describe('ConfirmDialog', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('This booking has already been cancelled');
   });
 
+  it('can drop the confirm button, leaving only a Close button that takes focus', () => {
+    renderDialog({ hideConfirm: true, error: 'Already cancelled' });
+    expect(screen.queryByRole('button', { name: 'Yes, cancel it' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Keep it' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+  });
+
   it('gives focus back to the button that opened it when it closes', async () => {
     function Harness() {
       const [open, setOpen] = useState(false);

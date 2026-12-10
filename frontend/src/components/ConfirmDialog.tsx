@@ -11,6 +11,8 @@ export interface ConfirmDialogProps {
   pending?: boolean;
   /** A failure from the last attempt. The dialog stays open so the person can read it. */
   error?: string | null;
+  /** For a failure that retrying cannot fix: only a Close button is left. */
+  hideConfirm?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   closeLabel = 'Cancel',
   pending = false,
   error = null,
+  hideConfirm: _hideConfirm = false,
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
