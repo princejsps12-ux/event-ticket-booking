@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '@/api/ApiContext';
+import { ApiError } from '@/api/ApiError';
 import type { BookingWithEventDto } from '@/api/types';
 import { BookingTicket } from '@/components/BookingTicket';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -30,6 +31,8 @@ export function BookingsPage() {
 
   const [target, setTarget] = useState<BookingWithEventDto | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  // A 409 means the booking can no longer be cancelled (already cancelled, event started).
+  const [refused, setRefused] = useState(false);
 
   const cancelAction = useAction(async () => {
     if (!target) return;
@@ -40,12 +43,14 @@ export function BookingsPage() {
     } catch (failure) {
       // The list may be stale (already cancelled elsewhere, event started): read it again.
       reload();
+      setRefused(failure instanceof ApiError && failure.status === 409);
       throw failure;
     }
   });
 
   function ask(booking: BookingWithEventDto) {
     cancelAction.reset();
+    setRefused(false);
     setFocusedId(null);
     setTarget(booking);
   }
@@ -125,6 +130,7 @@ export function BookingsPage() {
           closeLabel="Keep booking"
           pending={cancelAction.pending}
           error={cancelAction.error}
+          hideConfirm={refused}
           onConfirm={() => void cancelAction.run()}
           onClose={dismiss}
         >

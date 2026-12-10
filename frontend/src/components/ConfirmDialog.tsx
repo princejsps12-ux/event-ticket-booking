@@ -32,7 +32,7 @@ export function ConfirmDialog({
   closeLabel = 'Cancel',
   pending = false,
   error = null,
-  hideConfirm: _hideConfirm = false,
+  hideConfirm = false,
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
@@ -113,11 +113,13 @@ export function ConfirmDialog({
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex flex-wrap justify-end gap-3">
           <Button ref={closeRef} variant="secondary" disabled={pending} onClick={onClose}>
-            {closeLabel}
+            {hideConfirm ? 'Close' : closeLabel}
           </Button>
-          <Button disabled={pending} onClick={onConfirm}>
-            {pending ? 'Working…' : confirmLabel}
-          </Button>
+          {!hideConfirm && (
+            <Button disabled={pending} onClick={onConfirm}>
+              {pending ? 'Working…' : confirmLabel}
+            </Button>
+          )}
         </div>
       </div>
     </div>,
