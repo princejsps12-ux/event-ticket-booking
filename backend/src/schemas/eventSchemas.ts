@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import { EVENT_CATEGORIES } from '../domain/event';
 
+/** One canonical form, so ' con-1' and 'CON-1' can never be two different events. */
+const eventCode = z.string().trim().toUpperCase();
+
 export const createEventSchema = z.object({
-  code: z.string(),
+  code: eventCode,
   name: z.string(),
   venue: z.string(),
   category: z.enum(EVENT_CATEGORIES),
