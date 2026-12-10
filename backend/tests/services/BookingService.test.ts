@@ -58,7 +58,7 @@ function event(overrides: Partial<Event> = {}): Event {
 }
 
 describe('BookingService.book', () => {
-  it('hands the repository the user, event, tickets and the current instant', async () => {
+  it('hands the repository the user, event, tickets and the instant it books at', async () => {
     const { bookings, service } = build();
     bookings.bookTickets.mockResolvedValue(booking());
 
@@ -68,7 +68,7 @@ describe('BookingService.book', () => {
       userId: 'user-1',
       eventId: 'event-1',
       tickets: 2,
-      now: NOW,
+      bookedAt: NOW,
     });
   });
 
@@ -149,7 +149,7 @@ describe('BookingService.cancel', () => {
     bookings.cancel.mockResolvedValue(cancelled);
 
     await expect(service.cancel('user-1', 'booking-1')).resolves.toBe(cancelled);
-    expect(bookings.cancel).toHaveBeenCalledWith({ id: 'booking-1', now: NOW });
+    expect(bookings.cancel).toHaveBeenCalledWith({ id: 'booking-1', cancelledAt: NOW });
   });
 
   describe('when nothing was cancelled, it names the reason from the booking as it is now', () => {
