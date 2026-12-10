@@ -23,7 +23,7 @@ export function buildContainer(config: AppConfig = loadConfig()) {
   const eventService = new EventService(eventRepository);
 
   const bookingRepository = new PrismaBookingRepository(prisma);
-  const bookingService = new BookingService(bookingRepository, eventRepository);
+  const bookingService = new BookingService(bookingRepository);
 
   return {
     authController: new AuthController(authService),

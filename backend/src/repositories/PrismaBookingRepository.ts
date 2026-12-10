@@ -1,7 +1,13 @@
 import { Booking, BookingWithEvent } from '../domain/booking';
 import { Prisma, PrismaClient } from '../generated/prisma/client';
 import { isKnownPrismaError, PrismaErrorCode } from '../lib/prismaErrors';
-import { BookingRepository, BookTicketsRequest, CancelBookingRequest } from './BookingRepository';
+import {
+  BookingRepository,
+  BookTicketsOutcome,
+  BookTicketsRequest,
+  CancelBookingOutcome,
+  CancelBookingRequest,
+} from './BookingRepository';
 
 type BookingRow = Awaited<ReturnType<PrismaClient['booking']['create']>>;
 
@@ -36,11 +42,16 @@ export class PrismaBookingRepository implements BookingRepository {
     return row && toBookingWithEvent(row);
   }
 
-  async cancel({ id, cancelledAt }: CancelBookingRequest): Promise<Booking | null> {
+  /**
+   * The "CONFIRMED and the event has not started" rule is part of the UPDATE's WHERE clause on
+   * purpose: checking it first and writing afterwards would let two simultaneous cancels both
+   * pass the check and both give the seats back. Only the request whose UPDATE actually flips the
+   * status increments the seats; the other matches nothing. The reason is worked out afterwards,
+   * and only for the request that lost.
+   */
+  async cancel({ id, cancelledAt }: CancelBookingRequest): Promise<CancelBookingOutcome> {
     try {
       return await this.prisma.$transaction(async (tx) => {
-        // The seats are returned only if THIS statement flipped the status: a concurrent cancel
-        // finds the row already CANCELLED, matches nothing and gives nothing back.
         const booking = await tx.booking.update({
           where: { id, status: 'CONFIRMED', event: { dateTime: { gt: cancelledAt } } },
           data: { status: 'CANCELLED', cancelledAt },
@@ -49,25 +60,34 @@ export class PrismaBookingRepository implements BookingRepository {
           where: { id: booking.eventId },
           data: { seatsAvailable: { increment: booking.tickets } },
         });
-        return toBooking(booking);
+        return { ok: true as const, value: toBooking(booking) };
       });
     } catch (error) {
-      if (isKnownPrismaError(error, PrismaErrorCode.RECORD_NOT_FOUND)) return null;
-      throw error;
+      if (!isKnownPrismaError(error, PrismaErrorCode.RECORD_NOT_FOUND)) throw error;
+      // Nothing was written: the transaction rolled back. "Already cancelled" is named before
+      // "started" because a cancelled booking stays cancelled whatever the event does next.
+      const current = await this.prisma.booking.findUnique({ where: { id } });
+      if (!current) return { ok: false, reason: 'BOOKING_NOT_FOUND' };
+      if (current.status === 'CANCELLED') return { ok: false, reason: 'ALREADY_CANCELLED' };
+      return { ok: false, reason: 'EVENT_STARTED' };
     }
   }
 
+  /**
+   * The "enough seats and the event has not started" rule is part of the UPDATE's WHERE clause on
+   * purpose: reading the seat count first and writing afterwards would let two requests both see
+   * the last seat. Postgres re-checks the condition against the latest committed row, so only one
+   * of them matches. The reason is worked out afterwards, and only for the request that lost.
+   */
   async bookTickets({
     userId,
     eventId,
     tickets,
     bookedAt,
-  }: BookTicketsRequest): Promise<Booking | null> {
+  }: BookTicketsRequest): Promise<BookTicketsOutcome> {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const event = await tx.event.update({
-          // The guard lives in the UPDATE itself: a read-then-write would let two requests both
-          // see the last seat. Postgres re-checks it against the latest committed row.
           where: { id: eventId, seatsAvailable: { gte: tickets }, dateTime: { gt: bookedAt } },
           data: { seatsAvailable: { decrement: tickets } },
         });
@@ -82,12 +102,17 @@ export class PrismaBookingRepository implements BookingRepository {
             totalPrice: event.ticketPrice.mul(tickets),
           },
         });
-        return toBooking(booking);
+        return { ok: true as const, value: toBooking(booking) };
       });
     } catch (error) {
-      // No row matched, so nothing was written and the transaction rolled back.
-      if (isKnownPrismaError(error, PrismaErrorCode.RECORD_NOT_FOUND)) return null;
-      throw error;
+      if (!isKnownPrismaError(error, PrismaErrorCode.RECORD_NOT_FOUND)) throw error;
+      // Nothing was written: the transaction rolled back. A started event is named before a
+      // lack of seats because it is the reason that never goes away. The comparison mirrors the
+      // WHERE clause above (the event must start strictly after bookedAt).
+      const event = await this.prisma.event.findUnique({ where: { id: eventId } });
+      if (!event) return { ok: false, reason: 'EVENT_NOT_FOUND' };
+      if (event.dateTime <= bookedAt) return { ok: false, reason: 'EVENT_STARTED' };
+      return { ok: false, reason: 'NOT_ENOUGH_SEATS', seatsLeft: event.seatsAvailable };
     }
   }
 }

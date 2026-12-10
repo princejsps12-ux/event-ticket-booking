@@ -8,12 +8,10 @@ import {
   NotEnoughSeatsError,
 } from '../errors/AppError';
 import { BookingRepository } from '../repositories/BookingRepository';
-import { EventRepository } from '../repositories/EventRepository';
 
 export class BookingService {
   constructor(
     private readonly bookings: BookingRepository,
-    private readonly events: EventRepository,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -27,28 +25,35 @@ export class BookingService {
     if (booking.userId !== userId)
       throw new ForbiddenError('You can only cancel your own bookings');
 
-    const now = this.now();
-    const cancelled = await this.bookings.cancel({ id: bookingId, cancelledAt: now });
-    if (cancelled) return cancelled;
+    const outcome = await this.bookings.cancel({ id: bookingId, cancelledAt: this.now() });
+    if (outcome.ok) return outcome.value;
 
-    // Nothing was cancelled: say why, from the booking as it is now (not as we read it above,
-    // which a concurrent cancel may have changed). "Already cancelled" is checked first.
-    const current = await this.bookings.findById(bookingId);
-    if (!current) throw new BookingNotFoundError();
-    if (current.status === 'CANCELLED') throw new BookingAlreadyCancelledError();
-    throw new EventAlreadyStartedError();
+    switch (outcome.reason) {
+      case 'BOOKING_NOT_FOUND':
+        throw new BookingNotFoundError();
+      case 'ALREADY_CANCELLED':
+        throw new BookingAlreadyCancelledError();
+      case 'EVENT_STARTED':
+        throw new EventAlreadyStartedError();
+    }
   }
 
   async book(userId: string, eventId: string, tickets: number): Promise<Booking> {
-    const now = this.now();
-    const booking = await this.bookings.bookTickets({ userId, eventId, tickets, bookedAt: now });
-    if (booking) return booking;
+    const outcome = await this.bookings.bookTickets({
+      userId,
+      eventId,
+      tickets,
+      bookedAt: this.now(),
+    });
+    if (outcome.ok) return outcome.value;
 
-    // Nothing was booked. The repository only knows "no row matched", so find out why. A started
-    // event is checked before seats because it is the reason that never goes away.
-    const event = await this.events.findById(eventId);
-    if (!event) throw new EventNotFoundError();
-    if (event.dateTime <= now) throw new EventAlreadyStartedError();
-    throw new NotEnoughSeatsError(event.seatsAvailable);
+    switch (outcome.reason) {
+      case 'EVENT_NOT_FOUND':
+        throw new EventNotFoundError();
+      case 'EVENT_STARTED':
+        throw new EventAlreadyStartedError();
+      case 'NOT_ENOUGH_SEATS':
+        throw new NotEnoughSeatsError(outcome.seatsLeft);
+    }
   }
 }
