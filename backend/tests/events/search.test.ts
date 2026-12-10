@@ -1,0 +1,64 @@
+import request from 'supertest';
+import { createApp } from '../../src/app';
+import { bearer } from '../helpers/auth';
+import { createEvent, daysFromNow, resetDb } from '../helpers/db';
+
+const app = createApp();
+
+const search = (query: Record<string, string> = {}, role: 'USER' | 'ADMIN' = 'USER') =>
+  request(app).get('/api/events/search').query(query).set('Authorization', bearer(role));
+
+const codes = (response: request.Response): string[] =>
+  response.body.map((event: { code: string }) => event.code);
+
+describe('GET /api/events/search', () => {
+  beforeEach(resetDb);
+
+  describe('without filters', () => {
+    it('behaves like the list: upcoming events only, soonest first', async () => {
+      await createEvent({ code: 'LATER', dateTime: daysFromNow(9) });
+      await createEvent({ code: 'PAST', dateTime: daysFromNow(-3) });
+      await createEvent({ code: 'SOON', dateTime: daysFromNow(1) });
+
+      const response = await search();
+
+      expect(response.status).toBe(200);
+      expect(codes(response)).toEqual(['SOON', 'LATER']);
+    });
+
+    it('is open to admins as well as users', async () => {
+      expect((await search({}, 'ADMIN')).status).toBe(200);
+    });
+  });
+
+  describe('name filter', () => {
+    beforeEach(async () => {
+      await createEvent({ code: 'A', name: 'Summer Rock Night', dateTime: daysFromNow(1) });
+      await createEvent({ code: 'B', name: 'Rocky Horror Show', dateTime: daysFromNow(2) });
+      await createEvent({ code: 'C', name: 'Jazz Evening', dateTime: daysFromNow(3) });
+    });
+
+    it('matches part of the name, ignoring case', async () => {
+      expect(codes(await search({ name: 'ROCK' }))).toEqual(['A', 'B']);
+      expect(codes(await search({ name: 'night' }))).toEqual(['A']);
+    });
+
+    it('returns an empty array when nothing matches', async () => {
+      const response = await search({ name: 'opera' });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual([]);
+    });
+
+    it('treats % and _ literally rather than as wildcards', async () => {
+      await createEvent({ code: 'D', name: '100% Rock', dateTime: daysFromNow(4) });
+
+      expect(codes(await search({ name: '100%' }))).toEqual(['D']);
+      expect(codes(await search({ name: 'Rock_Night' }))).toEqual([]);
+    });
+
+    it('ignores a blank name instead of rejecting it', async () => {
+      expect(codes(await search({ name: '  ' }))).toEqual(['A', 'B', 'C']);
+    });
+  });
+});
