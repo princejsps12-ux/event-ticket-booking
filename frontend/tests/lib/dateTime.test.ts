@@ -24,6 +24,23 @@ describe('formatEventDateTime', () => {
     ).toBe('Sun, 14 Mar · 4:00 AM IST');
   });
 
+  it('still shows a readable abbreviation when the browser locale only knows GMT offsets', () => {
+    // en-US prints Indian time as "GMT+5:30" and Paris as "GMT+1"; the abbreviation people
+    // actually use (IST, CET) is known to other English locales.
+    expect(formatEventDateTime(ISO, { locale: 'en-US', timeZone: 'Asia/Kolkata' })).toBe(
+      'Sat, 13 Mar · 7:30 PM IST',
+    );
+    expect(formatEventDateTime(ISO, { locale: 'en-US', timeZone: 'Europe/Paris' })).toBe(
+      'Sat, 13 Mar · 3:00 PM CET',
+    );
+  });
+
+  it('falls back to the GMT offset for zones with no abbreviation anywhere', () => {
+    expect(formatEventDateTime(ISO, { locale: 'en-US', timeZone: 'Asia/Kathmandu' })).toBe(
+      'Sat, 13 Mar · 7:45 PM GMT+5:45',
+    );
+  });
+
   it('defaults to the browser locale and timezone without throwing', () => {
     expect(formatEventDateTime(ISO)).toMatch(/·.*\d:\d{2} (AM|PM) \S+$/);
   });
