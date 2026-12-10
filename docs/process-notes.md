@@ -55,6 +55,26 @@ Cause (reproduced in a scratch repo): git's default message cleanup collapses co
 lines when a message comes from `-m` or `-F`. Only `--cleanup=verbatim` keeps two. Every commit
 from the "typed outcomes" work onward uses `--cleanup=verbatim`.
 
+## The review fixes (after `326de85`): what was and was not red-first
+
+Done red -> green, each red commit failing on an assertion (checked by running it before
+committing): the user, event and booking repositories returning outcomes, `bookedAt` /
+`cancelledAt` coming from the request instant, the JSON 404, body-parser errors, the `CORS_ORIGIN`
+setting, CORS itself, and the decimal-string price in the event schemas.
+
+Committed without a failing test first, on purpose:
+
+- `Outcome.ts` and the `cors` pass-through stub: types and a no-op, added so the red tests fail on
+  behaviour and not on "Cannot find module".
+- Refactors with the suite green before and after and no new test: typing controller inputs with
+  `z.infer`, renaming controller methods, defining roles once, moving the seed script, wrapping
+  long lines, and comment-only commits.
+
+Judgement calls to mention: CORS is a small hand-written middleware, not the `cors` package,
+because `CLAUDE.md` says to confirm new dependencies. The booking repository now explains why a
+booking or cancel was refused (next to the atomic WHERE clauses) and the service only maps the
+reason, which removed the duplicated rule from `BookingService`.
+
 ## Other things a reviewer may spot
 
 - `a68270c` moved to "TypeScript 7" module resolution, then `1c6d027` pinned TypeScript 6.0.
