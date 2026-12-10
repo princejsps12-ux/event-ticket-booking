@@ -43,7 +43,7 @@ export function createHttpClient({
   const root = baseUrl.replace(/\/+$/, '');
 
   async function request<T>(
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     options: { query?: QueryParams; body?: unknown } = {},
   ): Promise<T> {
@@ -82,8 +82,7 @@ export function createHttpClient({
   return {
     get: (path, query) => request('GET', path, { query }),
     post: (path, body) => request('POST', path, { body }),
-    // Stubs: behaviour comes after the failing tests.
-    put: () => Promise.resolve(undefined as never),
-    delete: () => Promise.resolve(),
+    put: (path, body) => request('PUT', path, { body }),
+    delete: (path) => request<void>('DELETE', path),
   };
 }
