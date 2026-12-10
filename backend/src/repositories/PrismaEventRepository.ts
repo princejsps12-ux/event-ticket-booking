@@ -106,6 +106,8 @@ export class PrismaEventRepository implements EventRepository {
     minPrice,
     maxPrice,
   }: EventFilter): Promise<Event[]> {
+    // Prisma drops any filter whose value is undefined, so a criterion the caller left out simply
+    // is not part of the query; no per-field "if given" branches are needed.
     const rows = await this.prisma.event.findMany({
       where: {
         dateTime: { gte: startsFrom, lte: startsTo },

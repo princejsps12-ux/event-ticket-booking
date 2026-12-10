@@ -26,6 +26,8 @@ export class JwtTokenService implements TokenService {
   }
 
   verify(token: string): TokenPayload {
+    // Every way a token can be wrong (bad signature, expired, odd payload) must look the same to
+    // the caller, so the checks below throw freely and one catch turns them all into a 401.
     try {
       const payload = jwt.verify(token, this.secret, { algorithms: ['HS256'] });
       if (typeof payload === 'string') throw new Error('unexpected payload');

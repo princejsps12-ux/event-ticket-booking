@@ -22,6 +22,10 @@ export function createApp(config: AppConfig = loadConfig()): Express {
 
   app.use('/api/auth', createAuthRouter(container.authController));
 
+  // Order matters. The events router authenticates everything under /api/events, so a request
+  // for /api/events/:id/book is checked here first, finds no match and falls through to the
+  // booking router below, which authenticates it again (a second, cheap JWT check). That keeps
+  // each router safe to mount on its own.
   app.use('/api/events', createEventRouter(container.eventController, container.tokenService));
 
   app.use('/api', createBookingRouter(container.bookingController, container.tokenService));
