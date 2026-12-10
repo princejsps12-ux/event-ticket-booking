@@ -28,3 +28,12 @@ export interface BookingDto {
   bookedAt: string;
   cancelledAt: string | null;
 }
+
+/** What register returns: a user without any password data. */
+export interface PublicUserDto {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  createdAt: string;
+}
