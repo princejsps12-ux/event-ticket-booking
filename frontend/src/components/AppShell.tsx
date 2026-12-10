@@ -28,6 +28,11 @@ export function AppShell() {
             <NavLink to="/bookings" className={navLinkClass}>
               My bookings
             </NavLink>
+            {role === 'ADMIN' && (
+              <NavLink to="/admin" className={navLinkClass}>
+                Manage events
+              </NavLink>
+            )}
           </nav>
           <div className="flex items-center gap-3">
             {role === 'ADMIN' && (

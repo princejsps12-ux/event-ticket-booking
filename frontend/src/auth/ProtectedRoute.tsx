@@ -22,3 +22,14 @@ export function GuestRoute() {
   }
   return <Outlet />;
 }
+
+/**
+ * Admin pages are for admins. The role comes from the token and only decides what the UI shows
+ * (the server refuses every admin request from anyone else), so an ordinary user who types an
+ * admin address is simply sent home instead of being shown a page that cannot work for them.
+ */
+export function AdminRoute() {
+  const { role } = useAuth();
+  if (role !== 'ADMIN') return <Navigate to="/" replace />;
+  return <Outlet />;
+}
