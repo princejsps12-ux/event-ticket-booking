@@ -36,10 +36,17 @@ export function clampTickets(count: number, max: number): number {
 
 export type CancelState = { canCancel: true } | { canCancel: false; reason: string };
 
-/** Stub: behaviour comes after the failing tests. */
+/**
+ * Mirrors the backend: only a CONFIRMED booking for an event that has not started can be
+ * cancelled. "Cancelled" is named before "started" because a cancelled booking stays cancelled.
+ */
 export function getCancelState(
-  _booking: { status: 'CONFIRMED' | 'CANCELLED'; event: { dateTime: string } },
-  _now: Date,
+  booking: { status: 'CONFIRMED' | 'CANCELLED'; event: { dateTime: string } },
+  now: Date,
 ): CancelState {
+  if (booking.status === 'CANCELLED') return { canCancel: false, reason: 'Already cancelled' };
+  if (new Date(booking.event.dateTime).getTime() <= now.getTime()) {
+    return { canCancel: false, reason: 'Event already started' };
+  }
   return { canCancel: true };
 }
