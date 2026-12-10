@@ -25,6 +25,13 @@ npm test
 npm run dev                     # http://localhost:3000/health
 ```
 
+## One-command check
+
+`npm run check`, run inside `backend/` or `frontend/`, is the gate for that package: format check,
+lint, typecheck, then the tests, stopping at the first failure. CI and reviewers should run exactly
+this. The backend's tests need the test database (`docker compose up -d`, then
+`npm run db:migrate:test`).
+
 ## Scripts (backend)
 
 `npm test` | `npm run lint` | `npm run format` | `npm run typecheck` | `npm run build`
@@ -138,6 +145,12 @@ transaction rolls back, so no data is corrupted or half-written.
 - **Cancelling when the event's `seatsAvailable` is already the 32-bit maximum (2,147,483,647)**
   overflows the seat increment. Acceptable for now: it needs an admin to have added about two
   billion seats to a single event, far beyond any real venue.
+
+Frontend (part 1 and 2) limitations:
+
+- **No "get one event" endpoint.** The edit form finds its event in the upcoming list instead.
+- **The admin page lists upcoming events only**, so events that have already started cannot be
+  edited, deleted or given seats from the UI.
 
 ## Quick start (frontend)
 
