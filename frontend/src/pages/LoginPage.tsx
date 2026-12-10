@@ -48,7 +48,9 @@ export function LoginPage() {
         {signOutReason === 'expired' && (
           <Notice tone="info">Your session expired. Please sign in again.</Notice>
         )}
-        {justRegistered && <Notice tone="info">Account created. Sign in to continue.</Notice>}
+        {justRegistered && !login.error && (
+          <Notice tone="info">Account created. Sign in to continue.</Notice>
+        )}
         {login.error && <Notice tone="error">{login.error}</Notice>}
 
         <TextField

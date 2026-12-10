@@ -63,7 +63,7 @@ export function RegisterPage() {
           error={errors.password}
           onChange={(e) => setValues({ ...values, password: e.target.value })}
         />
-        <p className="-mt-3 text-sm text-ink-soft">At least 8 characters.</p>
+        {!errors.password && <p className="-mt-3 text-sm text-ink-soft">At least 8 characters.</p>}
         <Button type="submit" disabled={register.pending}>
           {register.pending ? 'Creating account…' : 'Create account'}
         </Button>
