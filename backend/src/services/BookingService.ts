@@ -1,5 +1,6 @@
 import { Booking, BookingWithEvent } from '../domain/booking';
 import {
+  BookingAlreadyCancelledError,
   BookingNotFoundError,
   EventAlreadyStartedError,
   EventNotFoundError,
@@ -26,7 +27,9 @@ export class BookingService {
     if (booking.userId !== userId)
       throw new ForbiddenError('You can only cancel your own bookings');
 
-    return this.bookings.cancel({ id: bookingId, now: this.now() });
+    const cancelled = await this.bookings.cancel({ id: bookingId, now: this.now() });
+    if (!cancelled) throw new BookingAlreadyCancelledError();
+    return cancelled;
   }
 
   async book(userId: string, eventId: string, tickets: number): Promise<Booking> {

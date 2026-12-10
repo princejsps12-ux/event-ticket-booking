@@ -48,6 +48,12 @@ export class BookingNotFoundError extends AppError {
   }
 }
 
+export class BookingAlreadyCancelledError extends AppError {
+  constructor() {
+    super(409, 'BOOKING_ALREADY_CANCELLED', 'This booking has already been cancelled');
+  }
+}
+
 export class EventAlreadyStartedError extends AppError {
   constructor() {
     super(409, 'EVENT_ALREADY_STARTED', 'This event has already started');

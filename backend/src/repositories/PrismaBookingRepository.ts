@@ -4,6 +4,10 @@ import { BookingRepository, BookTicketsRequest, CancelBookingRequest } from './B
 
 const RECORD_NOT_FOUND = 'P2025';
 
+function isRecordNotFound(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === RECORD_NOT_FOUND;
+}
+
 type BookingRow = Awaited<ReturnType<PrismaClient['booking']['create']>>;
 
 /** Prisma hands back Decimal objects; the domain only ever sees exact strings. */
@@ -37,18 +41,25 @@ export class PrismaBookingRepository implements BookingRepository {
     return row && toBookingWithEvent(row);
   }
 
-  cancel({ id, now }: CancelBookingRequest): Promise<Booking> {
-    return this.prisma.$transaction(async (tx) => {
-      const booking = await tx.booking.update({
-        where: { id },
-        data: { status: 'CANCELLED', cancelledAt: now },
+  async cancel({ id, now }: CancelBookingRequest): Promise<Booking | null> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        // The seats are returned only if THIS statement flipped the status: a concurrent cancel
+        // finds the row already CANCELLED, matches nothing and gives nothing back.
+        const booking = await tx.booking.update({
+          where: { id, status: 'CONFIRMED' },
+          data: { status: 'CANCELLED', cancelledAt: now },
+        });
+        await tx.event.update({
+          where: { id: booking.eventId },
+          data: { seatsAvailable: { increment: booking.tickets } },
+        });
+        return toBooking(booking);
       });
-      await tx.event.update({
-        where: { id: booking.eventId },
-        data: { seatsAvailable: { increment: booking.tickets } },
-      });
-      return toBooking(booking);
-    });
+    } catch (error) {
+      if (isRecordNotFound(error)) return null;
+      throw error;
+    }
   }
 
   async bookTickets({
@@ -79,12 +90,7 @@ export class PrismaBookingRepository implements BookingRepository {
       });
     } catch (error) {
       // No row matched, so nothing was written and the transaction rolled back.
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === RECORD_NOT_FOUND
-      ) {
-        return null;
-      }
+      if (isRecordNotFound(error)) return null;
       throw error;
     }
   }
