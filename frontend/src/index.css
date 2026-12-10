@@ -1,1 +1,52 @@
 @import 'tailwindcss';
+
+/* Box Office: warm paper, ink, one loud vermilion. */
+@theme {
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-paper: #f5eedf;
+  --color-paper-deep: #ebe1cc;
+  --color-card: #fffaf0;
+  --color-ink: #1c1b2e;
+  --color-ink-soft: #4a4860;
+  --color-rule: #d9cdb4;
+  --color-vermilion: #d63b22;
+  --color-vermilion-ink: #a82a15;
+  --color-marigold: #f2b33d;
+
+  --color-concert: #d63b22;
+  --color-conference: #2f4b8a;
+  --color-sports: #1f7a4d;
+  --color-theatre: #7a2e5c;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-paper);
+  }
+
+  body {
+    min-height: 100dvh;
+    background-image: radial-gradient(rgb(28 27 46 / 0.06) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
