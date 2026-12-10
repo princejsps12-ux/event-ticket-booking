@@ -1,0 +1,22 @@
+import { Request, Response } from 'express';
+import { UnauthorizedError } from '../errors/AppError';
+import { BookingService } from '../services/BookingService';
+
+/** authenticate guarantees req.user on every booking route; this just narrows the type. */
+function currentUserId(req: Request): string {
+  if (!req.user) throw new UnauthorizedError();
+  return req.user.userId;
+}
+
+export class BookingController {
+  constructor(private readonly bookingService: BookingService) {}
+
+  book = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+    const booking = await this.bookingService.book(
+      currentUserId(req),
+      req.params.id,
+      req.body.tickets,
+    );
+    res.status(201).json(booking);
+  };
+}

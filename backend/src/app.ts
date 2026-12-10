@@ -2,6 +2,7 @@ import express, { Express } from 'express';
 import { buildContainer } from './container';
 import { errorHandler } from './middleware/errorHandler';
 import { createAuthRouter } from './routes/authRoutes';
+import { createBookingRouter } from './routes/bookingRoutes';
 import { createEventRouter } from './routes/eventRoutes';
 
 export function createApp(): Express {
@@ -17,6 +18,8 @@ export function createApp(): Express {
   app.use('/api/auth', createAuthRouter(container.authController));
 
   app.use('/api/events', createEventRouter(container.eventController, container.tokenService));
+
+  app.use('/api', createBookingRouter(container.bookingController, container.tokenService));
 
   app.use(errorHandler);
 
