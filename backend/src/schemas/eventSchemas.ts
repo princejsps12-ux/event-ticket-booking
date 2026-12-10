@@ -54,8 +54,19 @@ const priceFilter = z.preprocess(
     .optional(),
 );
 
-/** Every field optional. Seats are not editable here; unknown keys are stripped by zod. */
-export const updateEventSchema = createEventSchema.omit({ seatsAvailable: true }).partial();
+/**
+ * Every field optional. Seats go up only through add-seats and change only through bookings, so
+ * a seatsAvailable key is refused outright (rather than silently dropped like other unknown keys):
+ * an admin must never think they overwrote the count.
+ */
+export const updateEventSchema = createEventSchema
+  .omit({ seatsAvailable: true })
+  .partial()
+  .extend({
+    seatsAvailable: z
+      .never({ error: 'cannot be changed here; use POST /api/events/:id/add-seats to add seats' })
+      .optional(),
+  });
 
 const DATE_ONLY_LENGTH = 'YYYY-MM-DD'.length;
 
