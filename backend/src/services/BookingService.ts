@@ -18,6 +18,10 @@ export class BookingService {
     return this.bookings.findByUser(userId);
   }
 
+  cancel(_userId: string, bookingId: string): Promise<Booking> {
+    return this.bookings.cancel({ id: bookingId, now: this.now() });
+  }
+
   async book(userId: string, eventId: string, tickets: number): Promise<Booking> {
     const now = this.now();
     const booking = await this.bookings.bookTickets({ userId, eventId, tickets, now });

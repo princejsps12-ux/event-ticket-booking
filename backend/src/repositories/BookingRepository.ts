@@ -5,6 +5,12 @@ export interface BookTicketsRequest extends NewBooking {
   now: Date;
 }
 
+export interface CancelBookingRequest {
+  id: string;
+  /** The instant of cancellation, recorded as cancelledAt. */
+  now: Date;
+}
+
 export interface BookingRepository {
   /** All of a user's bookings, cancelled ones included, newest first. */
   findByUser(userId: string): Promise<BookingWithEvent[]>;
@@ -13,5 +19,8 @@ export interface BookingRepository {
    * single conditional UPDATE (seats left and event not started), so concurrent requests can never oversell. Null when nothing was
    * booked (and nothing changed) because no event row met the conditions.
    */
+  /** Cancels the booking and gives its tickets back to the event, in one transaction. */
+  cancel(request: CancelBookingRequest): Promise<Booking>;
+
   bookTickets(request: BookTicketsRequest): Promise<Booking | null>;
 }
