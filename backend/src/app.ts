@@ -16,7 +16,7 @@ export function createApp(): Express {
 
   app.use('/api/auth', createAuthRouter(container.authController));
 
-  app.use('/api/events', createEventRouter(container.tokenService));
+  app.use('/api/events', createEventRouter(container.eventController, container.tokenService));
 
   app.use(errorHandler);
 
