@@ -54,10 +54,32 @@ const priceFilter = z.preprocess(
     .optional(),
 );
 
+const DATE_ONLY_LENGTH = 'YYYY-MM-DD'.length;
+
+/**
+ * A search date is either an exact ISO datetime or a plain UTC calendar day. A plain day means
+ * "from its first millisecond" for a lower bound and "to its last" for an upper bound, so
+ * dateTo=2027-03-01 includes everything on the 1st.
+ */
+function dateFilter(bound: 'start' | 'end') {
+  const dayTime = bound === 'start' ? 'T00:00:00.000Z' : 'T23:59:59.999Z';
+  return z.preprocess(
+    blankToUndefined,
+    z
+      .union([z.iso.datetime({ offset: true }), z.iso.date()], {
+        error: 'must be an ISO date (2027-03-01) or datetime (2027-03-01T18:00:00Z)',
+      })
+      .transform((value) => new Date(value.length === DATE_ONLY_LENGTH ? value + dayTime : value))
+      .optional(),
+  );
+}
+
 export const searchEventsSchema = z.object({
   name: optionalText,
   venue: optionalText,
   category: z.preprocess(blankToUndefined, z.enum(EVENT_CATEGORIES).optional()),
   minPrice: priceFilter,
   maxPrice: priceFilter,
+  dateFrom: dateFilter('start'),
+  dateTo: dateFilter('end'),
 });

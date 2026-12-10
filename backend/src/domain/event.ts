@@ -29,4 +29,7 @@ export interface EventSearchCriteria {
   /** Inclusive bounds as decimal strings, e.g. "49.99". */
   minPrice?: string;
   maxPrice?: string;
+  /** Inclusive instants. Giving dateFrom opts in to past events. */
+  dateFrom?: Date;
+  dateTo?: Date;
 }

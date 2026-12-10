@@ -3,6 +3,8 @@ import { Event, EventCategory, NewEvent } from '../domain/event';
 export interface EventFilter {
   /** Only events starting at or after this instant. */
   startsFrom?: Date;
+  /** Only events starting at or before this instant. */
+  startsTo?: Date;
   /** Case-insensitive substring of the event name. */
   nameContains?: string;
   /** Case-insensitive substring of the venue. */

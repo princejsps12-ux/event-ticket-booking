@@ -17,13 +17,18 @@ export class EventService {
   }
 
   async search(criteria: EventSearchCriteria): Promise<Event[]> {
-    const { minPrice, maxPrice } = criteria;
+    const { minPrice, maxPrice, dateFrom, dateTo } = criteria;
     if (minPrice !== undefined && maxPrice !== undefined && Number(minPrice) > Number(maxPrice)) {
       throw new ValidationError('minPrice must not be greater than maxPrice');
     }
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+      throw new ValidationError('dateFrom must not be after dateTo');
+    }
 
     return this.events.find({
-      startsFrom: this.now(),
+      // Upcoming only, unless the caller explicitly asks to start from an earlier date.
+      startsFrom: dateFrom ?? this.now(),
+      startsTo: dateTo,
       nameContains: criteria.name,
       venueContains: criteria.venue,
       category: criteria.category,
