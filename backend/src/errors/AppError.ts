@@ -42,6 +42,16 @@ export class EventNotFoundError extends AppError {
   }
 }
 
+export class NotEnoughSeatsError extends AppError {
+  constructor(seatsLeft: number) {
+    const message =
+      seatsLeft === 0
+        ? 'This event is sold out'
+        : `Only ${seatsLeft} seat${seatsLeft === 1 ? '' : 's'} left`;
+    super(400, 'NOT_ENOUGH_SEATS', message);
+  }
+}
+
 export class InvalidCredentialsError extends AppError {
   constructor() {
     // One message for "no such email" and "wrong password": never reveal which one it was.

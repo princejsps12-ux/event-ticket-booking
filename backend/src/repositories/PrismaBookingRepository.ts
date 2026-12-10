@@ -18,7 +18,9 @@ export class PrismaBookingRepository implements BookingRepository {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const event = await tx.event.update({
-          where: { id: eventId },
+          // The guard lives in the UPDATE itself: a read-then-write would let two requests both
+          // see the last seat. Postgres re-checks it against the latest committed row.
+          where: { id: eventId, seatsAvailable: { gte: tickets } },
           data: { seatsAvailable: { decrement: tickets } },
         });
         // The price comes from the row we just updated, so it is the price at booking time.

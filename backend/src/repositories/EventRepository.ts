@@ -17,6 +17,8 @@ export interface EventFilter {
 
 export interface EventRepository {
   create(newEvent: NewEvent): Promise<Event>;
+  /** The event, or null when no event has this id. */
+  findById(id: string): Promise<Event | null>;
   /** The updated event, or null when no event has this id. */
   update(id: string, changes: EventUpdate): Promise<Event | null>;
   /** Atomically raises the seat count; null when no event has this id. */
