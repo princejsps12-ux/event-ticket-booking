@@ -2,7 +2,36 @@ import bcrypt from 'bcrypt';
 import { prisma } from '../../src/lib/prisma';
 
 export async function resetDb(): Promise<void> {
+  await prisma.event.deleteMany();
   await prisma.user.deleteMany();
+}
+
+export function daysFromNow(days: number): Date {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+}
+
+interface CreateEventInput {
+  code?: string;
+  name?: string;
+  venue?: string;
+  category?: 'CONCERT' | 'CONFERENCE' | 'SPORTS' | 'THEATRE';
+  dateTime?: Date;
+  ticketPrice?: string;
+  seatsAvailable?: number;
+}
+
+export async function createEvent({
+  code = 'EVT-1',
+  name = 'Test Event',
+  venue = 'Test Arena',
+  category = 'CONCERT',
+  dateTime = daysFromNow(30),
+  ticketPrice = '50.00',
+  seatsAvailable = 100,
+}: CreateEventInput = {}) {
+  return prisma.event.create({
+    data: { code, name, venue, category, dateTime, ticketPrice, seatsAvailable },
+  });
 }
 
 interface CreateUserInput {
