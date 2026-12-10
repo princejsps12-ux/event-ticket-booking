@@ -25,4 +25,5 @@ export type NewEvent = Omit<Event, 'id' | 'createdAt' | 'updatedAt'>;
 export interface EventSearchCriteria {
   name?: string;
   venue?: string;
+  category?: EventCategory;
 }

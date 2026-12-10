@@ -39,12 +39,13 @@ export class PrismaEventRepository implements EventRepository {
     }
   }
 
-  async find({ startsFrom, nameContains, venueContains }: EventFilter): Promise<Event[]> {
+  async find({ startsFrom, nameContains, venueContains, category }: EventFilter): Promise<Event[]> {
     const rows = await this.prisma.event.findMany({
       where: {
         dateTime: { gte: startsFrom },
         name: containsInsensitive(nameContains),
         venue: containsInsensitive(venueContains),
+        category,
       },
       orderBy: [{ dateTime: 'asc' }, { code: 'asc' }],
     });

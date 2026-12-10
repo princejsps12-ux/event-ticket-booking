@@ -8,6 +8,9 @@ const optionalText = z
   .transform((value) => value || undefined)
   .optional();
 
+const blankToUndefined = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
 const nonBlank = z.string().trim().min(1, 'must not be blank');
 
 /** One canonical form, so ' con-1' and 'CON-1' can never be two different events. */
@@ -45,4 +48,5 @@ export const createEventSchema = z.object({
 export const searchEventsSchema = z.object({
   name: optionalText,
   venue: optionalText,
+  category: z.preprocess(blankToUndefined, z.enum(EVENT_CATEGORIES).optional()),
 });

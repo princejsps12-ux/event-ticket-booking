@@ -1,4 +1,4 @@
-import { Event, NewEvent } from '../domain/event';
+import { Event, EventCategory, NewEvent } from '../domain/event';
 
 export interface EventFilter {
   /** Only events starting at or after this instant. */
@@ -7,6 +7,7 @@ export interface EventFilter {
   nameContains?: string;
   /** Case-insensitive substring of the venue. */
   venueContains?: string;
+  category?: EventCategory;
 }
 
 export interface EventRepository {

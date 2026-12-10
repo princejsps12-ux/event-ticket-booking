@@ -20,6 +20,7 @@ export class EventService {
       startsFrom: this.now(),
       nameContains: criteria.name,
       venueContains: criteria.venue,
+      category: criteria.category,
     });
   }
 }
