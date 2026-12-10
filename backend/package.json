@@ -15,7 +15,8 @@
     "lint:fix": "eslint . --fix",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:migrate:test": "DATABASE_URL=postgresql://ticket:ticket@localhost:5435/ticket_test?schema=public prisma migrate deploy"
+    "db:migrate:test": "DATABASE_URL=postgresql://ticket:ticket@localhost:5435/ticket_test?schema=public prisma migrate deploy",
+    "db:seed": "tsx src/scripts/seedAdmin.ts"
   },
   "license": "ISC",
   "type": "commonjs",
@@ -37,7 +38,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.12",
     "@types/supertest": "^7.2.1",
-    "dotenv": "^18.0.10",
+    "dotenv": "18.0.10",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.2.0",
     "globals": "17.15.0",

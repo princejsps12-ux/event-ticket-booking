@@ -1,0 +1,49 @@
+import { z } from 'zod';
+import { UserRepository } from '../repositories/UserRepository';
+import { PasswordHasher } from '../security/PasswordHasher';
+
+const adminEnvSchema = z.object({
+  ADMIN_NAME: z.string().trim().min(1).default('Admin'),
+  ADMIN_EMAIL: z.string().trim().toLowerCase().pipe(z.email()),
+  ADMIN_PASSWORD: z.string().min(8),
+});
+
+export interface SeedAdminDeps {
+  users: UserRepository;
+  passwordHasher: PasswordHasher;
+}
+
+export interface SeedAdminResult {
+  created: boolean;
+  email: string;
+}
+
+/**
+ * Creates the admin account from ADMIN_* env values. Admins are never created through the
+ * API, so this is the only way to get one. Safe to run repeatedly.
+ */
+export async function seedAdmin(
+  { users, passwordHasher }: SeedAdminDeps,
+  env: Record<string, string | undefined> = process.env,
+): Promise<SeedAdminResult> {
+  const parsed = adminEnvSchema.safeParse(env);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Invalid admin seed configuration - ${details}`);
+  }
+  const { ADMIN_NAME: name, ADMIN_EMAIL: email, ADMIN_PASSWORD: password } = parsed.data;
+
+  const existing = await users.findByEmail(email);
+  if (existing) {
+    if (existing.role !== 'ADMIN') {
+      throw new Error(`User ${email} already exists and is not an ADMIN; refusing to promote it`);
+    }
+    return { created: false, email };
+  }
+
+  const passwordHash = await passwordHasher.hash(password);
+  await users.create({ name, email, passwordHash, role: 'ADMIN' });
+  return { created: true, email };
+}
