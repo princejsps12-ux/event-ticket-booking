@@ -1,12 +1,7 @@
 import { Booking, BookingWithEvent } from '../domain/booking';
 import { Prisma, PrismaClient } from '../generated/prisma/client';
+import { isKnownPrismaError, PrismaErrorCode } from '../lib/prismaErrors';
 import { BookingRepository, BookTicketsRequest, CancelBookingRequest } from './BookingRepository';
-
-const RECORD_NOT_FOUND = 'P2025';
-
-function isRecordNotFound(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === RECORD_NOT_FOUND;
-}
 
 type BookingRow = Awaited<ReturnType<PrismaClient['booking']['create']>>;
 
@@ -57,7 +52,7 @@ export class PrismaBookingRepository implements BookingRepository {
         return toBooking(booking);
       });
     } catch (error) {
-      if (isRecordNotFound(error)) return null;
+      if (isKnownPrismaError(error, PrismaErrorCode.RECORD_NOT_FOUND)) return null;
       throw error;
     }
   }
@@ -90,7 +85,7 @@ export class PrismaBookingRepository implements BookingRepository {
       });
     } catch (error) {
       // No row matched, so nothing was written and the transaction rolled back.
-      if (isRecordNotFound(error)) return null;
+      if (isKnownPrismaError(error, PrismaErrorCode.RECORD_NOT_FOUND)) return null;
       throw error;
     }
   }
