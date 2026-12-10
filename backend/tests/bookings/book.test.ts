@@ -151,4 +151,40 @@ describe('POST /api/events/:id/book', () => {
     });
     expect(await prisma.booking.count()).toBe(0);
   });
+
+  describe('seat availability', () => {
+    it('rejects more tickets than seats left with 400 NOT_ENOUGH_SEATS and changes nothing', async () => {
+      const user = await createUser();
+      const event = await createEvent({ seatsAvailable: 3 });
+
+      const response = await book(user, event.id, { tickets: 4 });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('NOT_ENOUGH_SEATS');
+      expect(response.body.error.message).toMatch(/3 seats? left/);
+      expect(await seatsOf(event.id)).toBe(3);
+      expect(await prisma.booking.count()).toBe(0);
+    });
+
+    it('allows booking exactly the seats that are left', async () => {
+      const user = await createUser();
+      const event = await createEvent({ seatsAvailable: 3 });
+
+      const response = await book(user, event.id, { tickets: 3 });
+
+      expect(response.status).toBe(201);
+      expect(await seatsOf(event.id)).toBe(0);
+    });
+
+    it('refuses any booking once the event is sold out', async () => {
+      const user = await createUser();
+      const event = await createEvent({ seatsAvailable: 0 });
+
+      const response = await book(user, event.id, { tickets: 1 });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('NOT_ENOUGH_SEATS');
+      expect(await seatsOf(event.id)).toBe(0);
+    });
+  });
 });
