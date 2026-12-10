@@ -3,7 +3,7 @@ import { BookingController } from '../controllers/BookingController';
 import { authenticate } from '../middleware/authenticate';
 import { validateBody } from '../middleware/validateBody';
 import { validateParams } from '../middleware/validateParams';
-import { bookTicketsSchema } from '../schemas/bookingSchemas';
+import { bookingIdParamsSchema, bookTicketsSchema } from '../schemas/bookingSchemas';
 import { eventIdParamsSchema } from '../schemas/eventSchemas';
 import { TokenService } from '../security/TokenService';
 
@@ -22,7 +22,12 @@ export function createBookingRouter(controller: BookingController, tokens: Token
 
   router.get('/bookings/me', requireLogin, controller.listMine);
 
-  router.post('/bookings/:id/cancel', requireLogin, controller.cancel);
+  router.post(
+    '/bookings/:id/cancel',
+    requireLogin,
+    validateParams(bookingIdParamsSchema),
+    controller.cancel,
+  );
 
   return router;
 }

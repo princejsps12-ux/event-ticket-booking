@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { MAX_SEATS } from '../domain/event';
 
+export const bookingIdParamsSchema = z.object({ id: z.uuid() });
+
 /** No event can have more seats than MAX_SEATS, so no booking can ask for more tickets either. */
 export const bookTicketsSchema = z.object({
   tickets: z

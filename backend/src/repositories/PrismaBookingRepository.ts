@@ -11,17 +11,30 @@ function toBooking(row: BookingRow): Booking {
   return { ...row, unitPrice: row.unitPrice.toFixed(2), totalPrice: row.totalPrice.toFixed(2) };
 }
 
+const EVENT_SUMMARY = { event: { select: { name: true, venue: true, dateTime: true } } } as const;
+
+type BookingWithEventRow = Prisma.BookingGetPayload<{ include: typeof EVENT_SUMMARY }>;
+
+function toBookingWithEvent(row: BookingWithEventRow): BookingWithEvent {
+  return { ...toBooking(row), event: row.event };
+}
+
 export class PrismaBookingRepository implements BookingRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async findByUser(userId: string): Promise<BookingWithEvent[]> {
     const rows = await this.prisma.booking.findMany({
       where: { userId },
-      include: { event: { select: { name: true, venue: true, dateTime: true } } },
+      include: EVENT_SUMMARY,
       // id breaks ties, so two bookings in the same millisecond still list in a stable order.
       orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
     });
-    return rows.map((row) => ({ ...toBooking(row), event: row.event }));
+    return rows.map(toBookingWithEvent);
+  }
+
+  async findById(id: string): Promise<BookingWithEvent | null> {
+    const row = await this.prisma.booking.findUnique({ where: { id }, include: EVENT_SUMMARY });
+    return row && toBookingWithEvent(row);
   }
 
   cancel({ id, now }: CancelBookingRequest): Promise<Booking> {

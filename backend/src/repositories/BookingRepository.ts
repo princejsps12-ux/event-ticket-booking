@@ -12,6 +12,8 @@ export interface CancelBookingRequest {
 }
 
 export interface BookingRepository {
+  /** The booking with its event's details, or null when no booking has this id. */
+  findById(id: string): Promise<BookingWithEvent | null>;
   /** All of a user's bookings, cancelled ones included, newest first. */
   findByUser(userId: string): Promise<BookingWithEvent[]>;
   /**

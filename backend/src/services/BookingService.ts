@@ -1,7 +1,9 @@
 import { Booking, BookingWithEvent } from '../domain/booking';
 import {
+  BookingNotFoundError,
   EventAlreadyStartedError,
   EventNotFoundError,
+  ForbiddenError,
   NotEnoughSeatsError,
 } from '../errors/AppError';
 import { BookingRepository } from '../repositories/BookingRepository';
@@ -18,7 +20,12 @@ export class BookingService {
     return this.bookings.findByUser(userId);
   }
 
-  cancel(_userId: string, bookingId: string): Promise<Booking> {
+  async cancel(userId: string, bookingId: string): Promise<Booking> {
+    const booking = await this.bookings.findById(bookingId);
+    if (!booking) throw new BookingNotFoundError();
+    if (booking.userId !== userId)
+      throw new ForbiddenError('You can only cancel your own bookings');
+
     return this.bookings.cancel({ id: bookingId, now: this.now() });
   }
 

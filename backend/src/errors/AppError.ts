@@ -42,6 +42,12 @@ export class EventNotFoundError extends AppError {
   }
 }
 
+export class BookingNotFoundError extends AppError {
+  constructor() {
+    super(404, 'BOOKING_NOT_FOUND', 'Booking not found');
+  }
+}
+
 export class EventAlreadyStartedError extends AppError {
   constructor() {
     super(409, 'EVENT_ALREADY_STARTED', 'This event has already started');
