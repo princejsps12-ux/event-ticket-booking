@@ -71,6 +71,14 @@ export const updateEventSchema = createEventSchema
     error: 'at least one field to update is required',
   });
 
+export const addSeatsSchema = z.object({
+  seats: z
+    .number()
+    .int('must be a whole number')
+    .min(1, 'must be at least 1')
+    .max(MAX_SEATS, `must be at most ${MAX_SEATS}`),
+});
+
 export const eventIdParamsSchema = z.object({ id: z.uuid() });
 
 const DATE_ONLY_LENGTH = 'YYYY-MM-DD'.length;

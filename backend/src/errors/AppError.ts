@@ -1,3 +1,5 @@
+import { MAX_SEATS } from '../domain/event';
+
 /** An error the API deliberately reports to the client with a stable code. */
 export class AppError extends Error {
   constructor(
@@ -19,6 +21,12 @@ export class ValidationError extends AppError {
 export class EmailAlreadyExistsError extends AppError {
   constructor() {
     super(409, 'EMAIL_ALREADY_EXISTS', 'A user with this email already exists');
+  }
+}
+
+export class SeatLimitExceededError extends ValidationError {
+  constructor() {
+    super(`seats: adding this many would exceed the maximum of ${MAX_SEATS} seats per event`);
   }
 }
 

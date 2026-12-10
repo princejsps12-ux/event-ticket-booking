@@ -19,6 +19,8 @@ export interface EventRepository {
   create(newEvent: NewEvent): Promise<Event>;
   /** The updated event, or null when no event has this id. */
   update(id: string, changes: EventUpdate): Promise<Event | null>;
+  /** Atomically raises the seat count; null when no event has this id. */
+  addSeats(id: string, seats: number): Promise<Event | null>;
   /** True when an event was deleted, false when no event has this id. */
   delete(id: string): Promise<boolean>;
   /** Matching events, soonest first. */

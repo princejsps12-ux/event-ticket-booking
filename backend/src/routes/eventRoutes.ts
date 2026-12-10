@@ -1,23 +1,18 @@
-import { RequestHandler, Router } from 'express';
+import { Router } from 'express';
 import { EventController } from '../controllers/EventController';
-import { AppError } from '../errors/AppError';
 import { authenticate } from '../middleware/authenticate';
 import { requireAdmin } from '../middleware/requireAdmin';
 import { validateBody } from '../middleware/validateBody';
 import { validateParams } from '../middleware/validateParams';
 import { validateQuery } from '../middleware/validateQuery';
 import {
+  addSeatsSchema,
   createEventSchema,
   eventIdParamsSchema,
   searchEventsSchema,
   updateEventSchema,
 } from '../schemas/eventSchemas';
 import { TokenService } from '../security/TokenService';
-
-// Temporary: replaced route by route as each behaviour lands, test first.
-const notImplemented: RequestHandler = (_req, _res, next) => {
-  next(new AppError(501, 'NOT_IMPLEMENTED', 'Not implemented yet'));
-};
 
 export function createEventRouter(controller: EventController, tokens: TokenService): Router {
   const router = Router();
@@ -37,7 +32,13 @@ export function createEventRouter(controller: EventController, tokens: TokenServ
     controller.update,
   );
   router.delete('/:id', requireAdmin, validateParams(eventIdParamsSchema), controller.remove);
-  router.post('/:id/add-seats', requireAdmin, notImplemented);
+  router.post(
+    '/:id/add-seats',
+    requireAdmin,
+    validateParams(eventIdParamsSchema),
+    validateBody(addSeatsSchema),
+    controller.addSeats,
+  );
 
   return router;
 }

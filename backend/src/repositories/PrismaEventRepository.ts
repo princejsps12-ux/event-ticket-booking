@@ -1,10 +1,11 @@
 import { Event, EventUpdate, NewEvent } from '../domain/event';
-import { EventCodeExistsError } from '../errors/AppError';
+import { EventCodeExistsError, SeatLimitExceededError } from '../errors/AppError';
 import { Prisma, PrismaClient } from '../generated/prisma/client';
 import { EventFilter, EventRepository } from './EventRepository';
 
 const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
 const RECORD_NOT_FOUND = 'P2025';
+const VALUE_OUT_OF_RANGE = 'P2020';
 
 /** Prisma passes `contains` straight into LIKE, so %, _ and \ would act as wildcards. */
 function escapeLike(text: string): string {
@@ -49,6 +50,21 @@ export class PrismaEventRepository implements EventRepository {
       if (isKnownError(error, UNIQUE_CONSTRAINT_VIOLATION) && changes.code) {
         throw new EventCodeExistsError(changes.code);
       }
+      throw error;
+    }
+  }
+
+  async addSeats(id: string, seats: number): Promise<Event | null> {
+    try {
+      // A single UPDATE ... SET seatsAvailable = seatsAvailable + n, so concurrent calls all count.
+      const row = await this.prisma.event.update({
+        where: { id },
+        data: { seatsAvailable: { increment: seats } },
+      });
+      return toEvent(row);
+    } catch (error) {
+      if (isKnownError(error, RECORD_NOT_FOUND)) return null;
+      if (isKnownError(error, VALUE_OUT_OF_RANGE)) throw new SeatLimitExceededError();
       throw error;
     }
   }

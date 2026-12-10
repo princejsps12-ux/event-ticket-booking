@@ -5,6 +5,7 @@ export function fakeEventRepository(): jest.Mocked<EventRepository> {
   return {
     create: jest.fn(),
     update: jest.fn(),
+    addSeats: jest.fn(),
     delete: jest.fn(),
     find: jest.fn().mockResolvedValue([]),
   };
