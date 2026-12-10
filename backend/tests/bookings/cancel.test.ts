@@ -4,6 +4,8 @@ import { prisma } from '../../src/lib/prisma';
 import { bearerFor } from '../helpers/auth';
 import { createBooking, createEvent, createUser, resetDb } from '../helpers/db';
 
+const UNKNOWN_ID = '3f1c2b0e-7a54-4c1b-9d3e-5a6b7c8d9e0f';
+
 describe('POST /api/bookings/:id/cancel', () => {
   const app = createApp();
 
@@ -71,6 +73,50 @@ describe('POST /api/bookings/:id/cancel', () => {
       const untouched = await prisma.booking.findUniqueOrThrow({ where: { id: other.id } });
       expect(untouched.status).toBe('CONFIRMED');
       expect(untouched.cancelledAt).toBeNull();
+    });
+  });
+
+  describe('by someone else', () => {
+    it.each([
+      ['another user', 'USER' as const],
+      ['an admin', 'ADMIN' as const],
+    ])('refuses %s with 403 FORBIDDEN and changes nothing', async (_label, role) => {
+      const owner = await createUser({ email: 'owner@example.com' });
+      const intruder = await createUser({ email: 'intruder@example.com', role });
+      const event = await createEvent({ seatsAvailable: 7 });
+      const booking = await createBooking({ user: owner, event, tickets: 3 });
+
+      const response = await cancel(intruder, booking.id);
+
+      expect(response.status).toBe(403);
+      expect(response.body.error.code).toBe('FORBIDDEN');
+      expect(response.body.error.message).toMatch(/own booking/);
+      const stored = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+      expect(stored.status).toBe('CONFIRMED');
+      expect(stored.cancelledAt).toBeNull();
+      expect(await seatsOf(event.id)).toBe(7);
+    });
+  });
+
+  describe('lookup', () => {
+    it('returns 404 BOOKING_NOT_FOUND for an unknown id', async () => {
+      const user = await createUser();
+
+      const response = await cancel(user, UNKNOWN_ID);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toEqual({
+        error: { code: 'BOOKING_NOT_FOUND', message: 'Booking not found' },
+      });
+    });
+
+    it('rejects a malformed id with 400', async () => {
+      const user = await createUser();
+
+      const response = await cancel(user, 'not-a-uuid');
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
     });
   });
 });
