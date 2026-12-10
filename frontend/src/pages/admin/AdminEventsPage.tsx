@@ -3,10 +3,7 @@ import { EventCard } from '@/components/EventCard';
 import { Button } from '@/components/ui/Button';
 import { LinkButton } from '@/components/ui/LinkButton';
 import { Notice } from '@/components/ui/Notice';
-import { useEvents } from '@/hooks/useEvents';
-
-// One shared object: useEvents treats a new filters object as a new request.
-const NO_FILTERS = {};
+import { NO_FILTERS, useEvents } from '@/hooks/useEvents';
 
 function EventsSkeleton() {
   return (

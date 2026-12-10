@@ -4,6 +4,9 @@ import type { EventFilters } from '@/api/eventsApi';
 import type { EventDto } from '@/api/types';
 import { messageFor } from '@/lib/errors';
 
+/** One shared object for "no filters": useEvents treats a new filters object as a new request. */
+export const NO_FILTERS: Partial<EventFilters> = {};
+
 interface Settled {
   /** Which request this answers, so a slow old answer can never overwrite a newer one. */
   request: object;
