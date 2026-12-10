@@ -15,6 +15,11 @@ export interface Booking {
   cancelledAt: Date | null;
 }
 
+/** A booking as listed to its owner, with the bits of the event they need to recognise it. */
+export interface BookingWithEvent extends Booking {
+  event: { name: string; venue: string; dateTime: Date };
+}
+
 export interface NewBooking {
   userId: string;
   eventId: string;

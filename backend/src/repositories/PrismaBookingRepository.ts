@@ -1,4 +1,4 @@
-import { Booking } from '../domain/booking';
+import { Booking, BookingWithEvent } from '../domain/booking';
 import { Prisma, PrismaClient } from '../generated/prisma/client';
 import { BookingRepository, BookTicketsRequest } from './BookingRepository';
 
@@ -13,6 +13,16 @@ function toBooking(row: BookingRow): Booking {
 
 export class PrismaBookingRepository implements BookingRepository {
   constructor(private readonly prisma: PrismaClient) {}
+
+  async findByUser(userId: string): Promise<BookingWithEvent[]> {
+    const rows = await this.prisma.booking.findMany({
+      where: { userId },
+      include: { event: { select: { name: true, venue: true, dateTime: true } } },
+      // id breaks ties, so two bookings in the same millisecond still list in a stable order.
+      orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+    });
+    return rows.map((row) => ({ ...toBooking(row), event: row.event }));
+  }
 
   async bookTickets({
     userId,

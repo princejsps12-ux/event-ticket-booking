@@ -20,5 +20,7 @@ export function createBookingRouter(controller: BookingController, tokens: Token
     controller.book,
   );
 
+  router.get('/bookings/me', requireLogin, controller.listMine);
+
   return router;
 }

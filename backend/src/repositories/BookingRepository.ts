@@ -1,4 +1,4 @@
-import { Booking, NewBooking } from '../domain/booking';
+import { Booking, BookingWithEvent, NewBooking } from '../domain/booking';
 
 export interface BookTicketsRequest extends NewBooking {
   /** The instant the request is judged at: only events starting after it can be booked. */
@@ -6,6 +6,8 @@ export interface BookTicketsRequest extends NewBooking {
 }
 
 export interface BookingRepository {
+  /** All of a user's bookings, cancelled ones included, newest first. */
+  findByUser(userId: string): Promise<BookingWithEvent[]>;
   /**
    * Takes the seats and records the booking in one transaction. The seat count is lowered by a
    * single conditional UPDATE (seats left and event not started), so concurrent requests can never oversell. Null when nothing was

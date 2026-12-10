@@ -1,4 +1,4 @@
-import { Booking } from '../domain/booking';
+import { Booking, BookingWithEvent } from '../domain/booking';
 import {
   EventAlreadyStartedError,
   EventNotFoundError,
@@ -13,6 +13,10 @@ export class BookingService {
     private readonly events: EventRepository,
     private readonly now: () => Date = () => new Date(),
   ) {}
+
+  listForUser(userId: string): Promise<BookingWithEvent[]> {
+    return this.bookings.findByUser(userId);
+  }
 
   async book(userId: string, eventId: string, tickets: number): Promise<Booking> {
     const now = this.now();
