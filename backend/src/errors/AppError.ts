@@ -46,6 +46,12 @@ export class EventHasBookingsError extends AppError {
   }
 }
 
+export class RouteNotFoundError extends AppError {
+  constructor() {
+    super(404, 'ROUTE_NOT_FOUND', 'Route not found');
+  }
+}
+
 export class EventNotFoundError extends AppError {
   constructor() {
     super(404, 'EVENT_NOT_FOUND', 'Event not found');

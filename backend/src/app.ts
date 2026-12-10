@@ -1,6 +1,7 @@
 import express, { Express } from 'express';
 import { buildContainer } from './container';
 import { errorHandler } from './middleware/errorHandler';
+import { notFoundHandler } from './middleware/notFound';
 import { createAuthRouter } from './routes/authRoutes';
 import { createBookingRouter } from './routes/bookingRoutes';
 import { createEventRouter } from './routes/eventRoutes';
@@ -21,6 +22,8 @@ export function createApp(): Express {
 
   app.use('/api', createBookingRouter(container.bookingController, container.tokenService));
 
+  // Last route: anything no router claimed. Must come before the error handler it feeds.
+  app.use(notFoundHandler);
   app.use(errorHandler);
 
   return app;
