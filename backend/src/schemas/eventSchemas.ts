@@ -66,7 +66,12 @@ export const updateEventSchema = createEventSchema
     seatsAvailable: z
       .never({ error: 'cannot be changed here; use POST /api/events/:id/add-seats to add seats' })
       .optional(),
+  })
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
+    error: 'at least one field to update is required',
   });
+
+export const eventIdParamsSchema = z.object({ id: z.uuid() });
 
 const DATE_ONLY_LENGTH = 'YYYY-MM-DD'.length;
 
