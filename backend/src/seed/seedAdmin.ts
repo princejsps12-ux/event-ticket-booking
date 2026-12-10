@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatZodIssues } from '../lib/formatZodIssues';
 import { UserRepository } from '../repositories/UserRepository';
 import { PasswordHasher } from '../security/PasswordHasher';
 
@@ -28,10 +29,7 @@ export async function seedAdmin(
 ): Promise<SeedAdminResult> {
   const parsed = adminEnvSchema.safeParse(env);
   if (!parsed.success) {
-    const details = parsed.error.issues
-      .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
-      .join('; ');
-    throw new Error(`Invalid admin seed configuration - ${details}`);
+    throw new Error(`Invalid admin seed configuration - ${formatZodIssues(parsed.error)}`);
   }
   const { ADMIN_NAME: name, ADMIN_EMAIL: email, ADMIN_PASSWORD: password } = parsed.data;
 

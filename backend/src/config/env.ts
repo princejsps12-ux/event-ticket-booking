@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatZodIssues } from '../lib/formatZodIssues';
 
 const envSchema = z.object({
   JWT_SECRET: z.string().min(16, 'must be at least 16 characters'),
@@ -16,10 +17,7 @@ export interface AppConfig {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const result = envSchema.safeParse(env);
   if (!result.success) {
-    const details = result.error.issues
-      .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
-      .join('; ');
-    throw new Error(`Invalid environment configuration - ${details}`);
+    throw new Error(`Invalid environment configuration - ${formatZodIssues(result.error)}`);
   }
 
   return {
