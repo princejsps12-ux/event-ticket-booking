@@ -28,7 +28,7 @@ export function EventCard({ event, children }: { event: EventDto; children?: Rea
   const fewLeft = event.seatsAvailable > 0 && event.seatsAvailable <= 5;
 
   return (
-    <article className="relative flex flex-col rounded-xl border-2 border-ink bg-card shadow-[5px_5px_0_0_var(--color-ink)] sm:flex-row">
+    <article className="relative flex h-full flex-col rounded-xl border-2 border-ink bg-card shadow-[5px_5px_0_0_var(--color-ink)] sm:flex-row">
       <span
         aria-hidden="true"
         className={`absolute inset-y-0 left-0 w-2.5 rounded-l-[9px] ${category.stripe}`}
