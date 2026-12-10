@@ -8,6 +8,9 @@ export interface EventFilter {
   /** Case-insensitive substring of the venue. */
   venueContains?: string;
   category?: EventCategory;
+  /** Inclusive bounds as decimal strings. */
+  minPrice?: string;
+  maxPrice?: string;
 }
 
 export interface EventRepository {

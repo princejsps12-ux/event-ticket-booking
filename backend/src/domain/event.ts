@@ -26,4 +26,7 @@ export interface EventSearchCriteria {
   name?: string;
   venue?: string;
   category?: EventCategory;
+  /** Inclusive bounds as decimal strings, e.g. "49.99". */
+  minPrice?: string;
+  maxPrice?: string;
 }

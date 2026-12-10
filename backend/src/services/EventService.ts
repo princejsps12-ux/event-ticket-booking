@@ -1,4 +1,5 @@
 import { Event, EventSearchCriteria, NewEvent } from '../domain/event';
+import { ValidationError } from '../errors/AppError';
 import { EventRepository } from '../repositories/EventRepository';
 
 export class EventService {
@@ -15,12 +16,19 @@ export class EventService {
     return this.events.find({ startsFrom: this.now() });
   }
 
-  search(criteria: EventSearchCriteria): Promise<Event[]> {
+  async search(criteria: EventSearchCriteria): Promise<Event[]> {
+    const { minPrice, maxPrice } = criteria;
+    if (minPrice !== undefined && maxPrice !== undefined && Number(minPrice) > Number(maxPrice)) {
+      throw new ValidationError('minPrice must not be greater than maxPrice');
+    }
+
     return this.events.find({
       startsFrom: this.now(),
       nameContains: criteria.name,
       venueContains: criteria.venue,
       category: criteria.category,
+      minPrice,
+      maxPrice,
     });
   }
 }

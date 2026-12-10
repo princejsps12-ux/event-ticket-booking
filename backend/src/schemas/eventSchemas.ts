@@ -45,8 +45,19 @@ export const createEventSchema = z.object({
   seatsAvailable,
 });
 
+const priceFilter = z.preprocess(
+  blankToUndefined,
+  z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, 'must be an amount like 10 or 10.50')
+    .optional(),
+);
+
 export const searchEventsSchema = z.object({
   name: optionalText,
   venue: optionalText,
   category: z.preprocess(blankToUndefined, z.enum(EVENT_CATEGORIES).optional()),
+  minPrice: priceFilter,
+  maxPrice: priceFilter,
 });
