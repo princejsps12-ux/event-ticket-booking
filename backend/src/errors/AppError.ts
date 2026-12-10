@@ -15,3 +15,9 @@ export class ValidationError extends AppError {
     super(400, 'VALIDATION_ERROR', message);
   }
 }
+
+export class EmailAlreadyExistsError extends AppError {
+  constructor() {
+    super(409, 'EMAIL_ALREADY_EXISTS', 'A user with this email already exists');
+  }
+}
