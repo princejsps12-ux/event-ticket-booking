@@ -52,4 +52,57 @@ describe('errorHandler', () => {
       error: { code: 'INVALID_JSON', message: 'Request body is not valid JSON' },
     });
   });
+
+  // body-parser rejects some requests before any route runs. These are the client's fault, so
+  // they must be 4xx in the shared format, never the generic 500.
+  describe('other body-parser failures', () => {
+    it('turns a body over the size limit into 413 PAYLOAD_TOO_LARGE', async () => {
+      const response = await request(buildApp())
+        .post('/echo')
+        .set('Content-Type', 'application/json')
+        .send(JSON.stringify({ filler: 'x'.repeat(200_000) }));
+
+      expect(response.status).toBe(413);
+      expect(response.body).toEqual({
+        error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large' },
+      });
+    });
+
+    it('turns a charset other than UTF-8 into 415 UNSUPPORTED_CHARSET', async () => {
+      const response = await request(buildApp())
+        .post('/echo')
+        .set('Content-Type', 'application/json; charset=iso-8859-1')
+        .send('{"name":"x"}');
+
+      expect(response.status).toBe(415);
+      expect(response.body).toEqual({
+        error: { code: 'UNSUPPORTED_CHARSET', message: 'Request body must be UTF-8 encoded' },
+      });
+    });
+
+    it('turns an unknown Content-Encoding into 415 UNSUPPORTED_ENCODING', async () => {
+      const response = await request(buildApp())
+        .post('/echo')
+        .set('Content-Type', 'application/json')
+        .set('Content-Encoding', 'rot13')
+        .send('{"name":"x"}');
+
+      expect(response.status).toBe(415);
+      expect(response.body).toEqual({
+        error: {
+          code: 'UNSUPPORTED_ENCODING',
+          message: 'Request body uses an unsupported Content-Encoding',
+        },
+      });
+    });
+
+    it('does not log these client mistakes as server errors', async () => {
+      await request(buildApp())
+        .post('/echo')
+        .set('Content-Type', 'application/json')
+        .send(JSON.stringify({ filler: 'x'.repeat(200_000) }));
+
+      expect(console.error).not.toHaveBeenCalled();
+    });
+  });
 });
