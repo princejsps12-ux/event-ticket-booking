@@ -54,8 +54,8 @@ export function FilterBar({ filters, onApply, onClear }: FilterBarProps) {
       noValidate
       className="rounded-xl border-2 border-ink bg-card p-4 shadow-[4px_4px_0_0_var(--color-ink)] sm:p-5"
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
-        <div className="lg:col-span-4">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-12 lg:gap-x-4">
+        <div className="col-span-2 sm:col-span-1 lg:col-span-4">
           <TextField
             label="Name"
             placeholder="Rock night, summit…"
@@ -63,7 +63,7 @@ export function FilterBar({ filters, onApply, onClear }: FilterBarProps) {
             onChange={(e) => set('name', e.target.value)}
           />
         </div>
-        <div className="lg:col-span-4">
+        <div className="col-span-2 sm:col-span-1 lg:col-span-4">
           <TextField
             label="Venue"
             placeholder="City Arena"
@@ -71,7 +71,7 @@ export function FilterBar({ filters, onApply, onClear }: FilterBarProps) {
             onChange={(e) => set('venue', e.target.value)}
           />
         </div>
-        <div className="sm:col-span-2 lg:col-span-4">
+        <div className="col-span-2 lg:col-span-4">
           <SelectField
             label="Category"
             value={draft.category}
@@ -110,6 +110,7 @@ export function FilterBar({ filters, onApply, onClear }: FilterBarProps) {
           <TextField
             label="From date"
             type="date"
+            className="px-2 text-sm sm:px-3 sm:text-base"
             value={draft.dateFrom}
             error={errors.dateFrom}
             onChange={(e) => set('dateFrom', e.target.value)}
@@ -119,6 +120,7 @@ export function FilterBar({ filters, onApply, onClear }: FilterBarProps) {
           <TextField
             label="To date"
             type="date"
+            className="px-2 text-sm sm:px-3 sm:text-base"
             value={draft.dateTo}
             error={errors.dateTo}
             onChange={(e) => set('dateTo', e.target.value)}

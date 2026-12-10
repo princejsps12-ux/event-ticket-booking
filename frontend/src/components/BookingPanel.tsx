@@ -112,10 +112,7 @@ export function BookingPanel({ event, onBooked }: BookingPanelProps) {
         <Button disabled aria-describedby={reasonId}>
           Book tickets
         </Button>
-        <p
-          id={reasonId}
-          className="font-mono text-xs font-medium tracking-widest text-ink-soft uppercase"
-        >
+        <p id={reasonId} className="font-mono text-sm font-bold tracking-widest text-ink uppercase">
           {state.reason}
         </p>
       </div>
