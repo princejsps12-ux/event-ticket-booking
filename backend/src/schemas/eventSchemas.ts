@@ -24,10 +24,9 @@ const ticketPrice = z
   .number()
   .positive('must be greater than 0')
   .max(MAX_TICKET_PRICE, `must be at most ${MAX_TICKET_PRICE}`)
-  .refine(
-    (value) => AT_MOST_TWO_DECIMALS.test(String(value)),
-    'must have at most 2 decimal places',
-  );
+  .refine((value) => AT_MOST_TWO_DECIMALS.test(String(value)), 'must have at most 2 decimal places')
+  // The domain keeps money as an exact string. After the checks above toFixed(2) cannot round.
+  .transform((value) => value.toFixed(2));
 
 const seatsAvailable = z
   .number()
