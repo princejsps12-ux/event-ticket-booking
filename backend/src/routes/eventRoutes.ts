@@ -18,7 +18,7 @@ export function createEventRouter(controller: EventController, tokens: TokenServ
   // Nothing under /api/events is public, so authentication guards the whole router.
   router.use(authenticate(tokens));
 
-  router.get('/', notImplemented);
+  router.get('/', controller.list);
   router.get('/search', notImplemented);
 
   router.post('/', requireAdmin, validateBody(createEventSchema), controller.create);

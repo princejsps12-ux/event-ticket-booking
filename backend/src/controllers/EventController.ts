@@ -8,4 +8,8 @@ export class EventController {
     const event = await this.eventService.create(req.body);
     res.status(201).json(event);
   };
+
+  list = async (_req: Request, res: Response): Promise<void> => {
+    res.status(200).json(await this.eventService.listUpcoming());
+  };
 }

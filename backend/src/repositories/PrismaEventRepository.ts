@@ -1,7 +1,7 @@
 import { Event, NewEvent } from '../domain/event';
 import { EventCodeExistsError } from '../errors/AppError';
 import { Prisma, PrismaClient } from '../generated/prisma/client';
-import { EventRepository } from './EventRepository';
+import { EventFilter, EventRepository } from './EventRepository';
 
 const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
 
@@ -28,5 +28,13 @@ export class PrismaEventRepository implements EventRepository {
       }
       throw error;
     }
+  }
+
+  async find({ startsFrom }: EventFilter): Promise<Event[]> {
+    const rows = await this.prisma.event.findMany({
+      where: { dateTime: { gte: startsFrom } },
+      orderBy: [{ dateTime: 'asc' }, { code: 'asc' }],
+    });
+    return rows.map(toEvent);
   }
 }
