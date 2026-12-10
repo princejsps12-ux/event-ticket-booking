@@ -4,6 +4,8 @@ import { prisma } from '../../src/lib/prisma';
 import { bearer, bearerFor } from '../helpers/auth';
 import { createEvent, createUser, resetDb } from '../helpers/db';
 
+const UNKNOWN_ID = '3f1c2b0e-7a54-4c1b-9d3e-5a6b7c8d9e0f';
+
 describe('POST /api/events/:id/book', () => {
   const app = createApp();
 
@@ -136,5 +138,17 @@ describe('POST /api/events/:id/book', () => {
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
     });
+  });
+
+  it('returns 404 EVENT_NOT_FOUND for an unknown event and records nothing', async () => {
+    const user = await createUser();
+
+    const response = await book(user, UNKNOWN_ID, { tickets: 1 });
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      error: { code: 'EVENT_NOT_FOUND', message: 'Event not found' },
+    });
+    expect(await prisma.booking.count()).toBe(0);
   });
 });
