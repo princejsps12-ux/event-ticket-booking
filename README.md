@@ -38,6 +38,40 @@ npm run dev                     # http://localhost:3000/health
   admin keeps access until it expires. A short expiry limits that window; there is no revocation.
 - Errors always use `{ "error": { "code", "message" } }`.
 
+## Events (backend)
+
+Every `/api/events` route needs `Authorization: Bearer <token>`. Routes marked **admin** also need
+the `ADMIN` role (a `USER` gets 403, no token gets 401). Auth is checked before anything else.
+
+| Method & path                    | Who      | Notes                                                            |
+| -------------------------------- | -------- | ---------------------------------------------------------------- |
+| `POST /api/events`               | admin    | Create. Duplicate `code` is 409 `EVENT_CODE_EXISTS`.             |
+| `GET /api/events`                | any user | Upcoming events only, soonest first.                             |
+| `GET /api/events/search`         | any user | Optional filters, all combined with AND (below).                 |
+| `PUT /api/events/:id`            | admin    | Partial update. Unknown id 404, code taken by another event 409. |
+| `DELETE /api/events/:id`         | admin    | 204 with no body. Unknown id 404.                                |
+| `POST /api/events/:id/add-seats` | admin    | Body `{ "seats": 50 }` (whole number >= 1), added to the count.  |
+
+Search filters: `name` and `venue` (partial, case-insensitive), `category`, `minPrice` / `maxPrice`
+(inclusive), `dateFrom` / `dateTo` (inclusive; `YYYY-MM-DD` means that UTC day, or give a full ISO
+datetime). Results are upcoming only unless `dateFrom` is given. `minPrice > maxPrice`,
+`dateFrom > dateTo`, a bad category or a malformed value is 400. Blank filters are ignored.
+
+Design decisions:
+
+- **Money is exact.** `ticketPrice` is `Decimal(10,2)` in Postgres and travels as a string
+  (`"49.99"`), never a float. Input may have at most 2 decimals.
+- **Codes are canonical.** A code is trimmed and uppercased before saving and before the uniqueness
+  check, so `con-1` and ` CON-1` are the same event. The unique index is the final arbiter.
+- **Seats are protected.** `seatsAvailable` is set once at creation and then only goes up through
+  `add-seats` (one atomic `UPDATE ... + n`, so concurrent calls are all counted). `PUT` rejects the
+  field with 400 so an admin can never overwrite a count that bookings will depend on. A DB
+  `CHECK (seatsAvailable >= 0)` backs up the validation.
+- **Malformed ids are 400**, well-formed unknown ids are 404.
+- **Deleting an event with bookings will be blocked** (409) once bookings exist: sold tickets must
+  not vanish. That lands with the bookings feature, with a foreign key using `onDelete: Restrict`
+  so the database enforces it even under races. Until then `DELETE` is a plain delete.
+
 ## TODO
 
 - API reference
