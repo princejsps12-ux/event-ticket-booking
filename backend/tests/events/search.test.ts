@@ -105,4 +105,53 @@ describe('GET /api/events/search', () => {
       expect(codes(await search({ category: '' }))).toEqual(['A', 'B', 'C']);
     });
   });
+
+  describe('price filters', () => {
+    beforeEach(async () => {
+      await createEvent({ code: 'CHEAP', ticketPrice: '10.00', dateTime: daysFromNow(1) });
+      await createEvent({ code: 'MID', ticketPrice: '49.99', dateTime: daysFromNow(2) });
+      await createEvent({ code: 'PRICEY', ticketPrice: '120.50', dateTime: daysFromNow(3) });
+    });
+
+    it('minPrice keeps events costing at least that much (inclusive)', async () => {
+      expect(codes(await search({ minPrice: '49.99' }))).toEqual(['MID', 'PRICEY']);
+    });
+
+    it('maxPrice keeps events costing at most that much (inclusive)', async () => {
+      expect(codes(await search({ maxPrice: '49.99' }))).toEqual(['CHEAP', 'MID']);
+    });
+
+    it('combines into a range, and a single price works when both are equal', async () => {
+      expect(codes(await search({ minPrice: '20', maxPrice: '130' }))).toEqual(['MID', 'PRICEY']);
+      expect(codes(await search({ minPrice: '10', maxPrice: '10' }))).toEqual(['CHEAP']);
+    });
+
+    it('rejects minPrice greater than maxPrice with 400', async () => {
+      const response = await search({ minPrice: '100', maxPrice: '50' });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+      expect(response.body.error.message).toContain('minPrice');
+    });
+
+    it.each([
+      ['minPrice', 'abc'],
+      ['minPrice', '-5'],
+      ['maxPrice', '1e3'],
+      ['maxPrice', '10.999'],
+    ])('rejects %s=%s with 400', async (field, value) => {
+      const response = await search({ [field]: value });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.message).toContain(field);
+    });
+
+    it('ignores blank price filters', async () => {
+      expect(codes(await search({ minPrice: '', maxPrice: ' ' }))).toEqual([
+        'CHEAP',
+        'MID',
+        'PRICEY',
+      ]);
+    });
+  });
 });
