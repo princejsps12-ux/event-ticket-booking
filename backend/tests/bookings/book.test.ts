@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { createApp } from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
-import { bearerFor } from '../helpers/auth';
+import { bearer, bearerFor } from '../helpers/auth';
 import { createEvent, createUser, resetDb } from '../helpers/db';
 
 describe('POST /api/events/:id/book', () => {
@@ -77,5 +77,32 @@ describe('POST /api/events/:id/book', () => {
     await book(user, event.id, { tickets: 3 });
 
     expect(await seatsOf(event.id)).toBe(7);
+  });
+
+  it('computes the total as exact decimal math, with no floating-point drift', async () => {
+    const user = await createUser();
+    const event = await createEvent({ ticketPrice: '19.99' });
+
+    const response = await book(user, event.id, { tickets: 3 });
+
+    expect(response.body).toMatchObject({ unitPrice: '19.99', totalPrice: '59.97' });
+  });
+
+  it('keeps the price it was booked at when the admin changes the price later', async () => {
+    const user = await createUser();
+    const event = await createEvent({ ticketPrice: '50.00' });
+    const first = await book(user, event.id, { tickets: 2 });
+
+    const change = await request(app)
+      .put(`/api/events/${event.id}`)
+      .set('Authorization', bearer('ADMIN'))
+      .send({ ticketPrice: 80 });
+    expect(change.status).toBe(200);
+    const second = await book(user, event.id, { tickets: 2 });
+
+    const stored = await prisma.booking.findUniqueOrThrow({ where: { id: first.body.id } });
+    expect(stored.unitPrice.toFixed(2)).toBe('50.00');
+    expect(stored.totalPrice.toFixed(2)).toBe('100.00');
+    expect(second.body).toMatchObject({ unitPrice: '80.00', totalPrice: '160.00' });
   });
 });
