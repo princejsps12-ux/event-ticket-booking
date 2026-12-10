@@ -34,6 +34,8 @@ export function multiplyPrice(unitPrice: string, quantity: number): string {
 }
 
 /** Exact comparison of two decimal strings (never through floats). */
-export function compareAmounts(_a: string, _b: string): -1 | 0 | 1 {
-  return 0;
+export function compareAmounts(a: string, b: string): -1 | 0 | 1 {
+  const [left, right] = [toPaise(a), toPaise(b)];
+  if (left === right) return 0;
+  return left > right ? 1 : -1;
 }
