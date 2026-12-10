@@ -2,7 +2,7 @@ import request from 'supertest';
 import { createApp } from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
 import { bearerFor } from '../helpers/auth';
-import { createBooking, createEvent, createUser, resetDb } from '../helpers/db';
+import { createBooking, createEvent, createUser, daysFromNow, resetDb } from '../helpers/db';
 
 const UNKNOWN_ID = '3f1c2b0e-7a54-4c1b-9d3e-5a6b7c8d9e0f';
 
@@ -152,6 +152,41 @@ describe('POST /api/bookings/:id/cancel', () => {
       expect(first.status).toBe(200);
       expect(second.status).toBe(409);
       expect(await seatsOf(event.id)).toBe(10);
+    });
+  });
+
+  describe('once the event has started', () => {
+    it('is refused with 409 EVENT_ALREADY_STARTED and changes nothing', async () => {
+      const user = await createUser();
+      const event = await createEvent({ dateTime: daysFromNow(-1), seatsAvailable: 7 });
+      const booking = await createBooking({ user, event, tickets: 3 });
+
+      const response = await cancel(user, booking.id);
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        error: { code: 'EVENT_ALREADY_STARTED', message: 'This event has already started' },
+      });
+      const stored = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+      expect(stored.status).toBe('CONFIRMED');
+      expect(stored.cancelledAt).toBeNull();
+      expect(await seatsOf(event.id)).toBe(7);
+    });
+
+    it('still reports a booking that was already cancelled as such', async () => {
+      const user = await createUser();
+      const event = await createEvent({ dateTime: daysFromNow(-1) });
+      const booking = await createBooking({
+        user,
+        event,
+        status: 'CANCELLED',
+        cancelledAt: daysFromNow(-2),
+      });
+
+      const response = await cancel(user, booking.id);
+
+      expect(response.status).toBe(409);
+      expect(response.body.error.code).toBe('BOOKING_ALREADY_CANCELLED');
     });
   });
 });
