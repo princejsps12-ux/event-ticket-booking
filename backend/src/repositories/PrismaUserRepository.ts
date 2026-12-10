@@ -1,9 +1,8 @@
 import { NewUser, User } from '../domain/user';
 import { EmailAlreadyExistsError } from '../errors/AppError';
-import { Prisma, PrismaClient } from '../generated/prisma/client';
+import { PrismaClient } from '../generated/prisma/client';
+import { isKnownPrismaError, PrismaErrorCode } from '../lib/prismaErrors';
 import { UserRepository } from './UserRepository';
-
-const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
 
 export class PrismaUserRepository implements UserRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -13,10 +12,7 @@ export class PrismaUserRepository implements UserRepository {
       return await this.prisma.user.create({ data: newUser });
     } catch (error) {
       // Relying on the DB unique index (not a read-then-write check) keeps this race-free.
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === UNIQUE_CONSTRAINT_VIOLATION
-      ) {
+      if (isKnownPrismaError(error, PrismaErrorCode.UNIQUE_CONSTRAINT_VIOLATION)) {
         throw new EmailAlreadyExistsError();
       }
       throw error;
