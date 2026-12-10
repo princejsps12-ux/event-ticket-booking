@@ -1,5 +1,5 @@
 import jwt, { SignOptions } from 'jsonwebtoken';
-import { Role } from '../domain/user';
+import { isRole, Role } from '../domain/user';
 import { UnauthorizedError } from '../errors/AppError';
 
 export interface TokenPayload {
@@ -12,8 +12,6 @@ export interface TokenService {
   /** Returns the payload of a valid token, or throws UnauthorizedError. */
   verify(token: string): TokenPayload;
 }
-
-const ROLES: readonly string[] = ['USER', 'ADMIN'];
 
 export class JwtTokenService implements TokenService {
   constructor(
@@ -33,7 +31,7 @@ export class JwtTokenService implements TokenService {
       if (typeof payload === 'string') throw new Error('unexpected payload');
 
       const { userId, role } = payload;
-      if (typeof userId !== 'string' || !ROLES.includes(role)) {
+      if (typeof userId !== 'string' || !isRole(role)) {
         throw new Error('payload missing userId or role');
       }
       return { userId, role };

@@ -1,4 +1,10 @@
-export type Role = 'USER' | 'ADMIN';
+/** The one TypeScript list of roles. The Prisma enum mirrors it; assigning a stored row to User fails to compile if they drift apart. */
+export const ROLES = ['USER', 'ADMIN'] as const;
+export type Role = (typeof ROLES)[number];
+
+export function isRole(value: unknown): value is Role {
+  return ROLES.some((role) => role === value);
+}
 
 export interface User {
   id: string;
