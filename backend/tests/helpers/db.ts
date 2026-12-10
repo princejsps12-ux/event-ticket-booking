@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import { Prisma } from '../../src/generated/prisma/client';
 import { prisma } from '../../src/lib/prisma';
 
 export async function resetDb(): Promise<void> {
@@ -51,4 +52,37 @@ export async function createUser({
 }: CreateUserInput = {}) {
   const passwordHash = await bcrypt.hash(password, 4);
   return prisma.user.create({ data: { name, email, passwordHash, role } });
+}
+
+interface CreateBookingInput {
+  user: { id: string };
+  event: { id: string; ticketPrice: Prisma.Decimal };
+  tickets?: number;
+  status?: 'CONFIRMED' | 'CANCELLED';
+  bookedAt?: Date;
+  cancelledAt?: Date | null;
+}
+
+/** Inserts a booking row directly, so a test controls bookedAt and status without the API. */
+export async function createBooking({
+  user,
+  event,
+  tickets = 1,
+  status = 'CONFIRMED',
+  bookedAt = new Date(),
+  cancelledAt = null,
+}: CreateBookingInput) {
+  const unitPrice = event.ticketPrice;
+  return prisma.booking.create({
+    data: {
+      userId: user.id,
+      eventId: event.id,
+      tickets,
+      unitPrice,
+      totalPrice: unitPrice.mul(tickets),
+      status,
+      bookedAt,
+      cancelledAt,
+    },
+  });
 }
