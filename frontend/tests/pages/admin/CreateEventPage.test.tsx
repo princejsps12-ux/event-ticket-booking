@@ -84,7 +84,8 @@ describe('Create event page', () => {
     await user.click(screen.getByRole('button', { name: 'Create event' }));
 
     expect(await screen.findByRole('heading', { name: 'Manage events' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Created “Rock Night”');
+    // The list is still loading, so there are two status messages: find ours by its text.
+    expect(screen.getByText('Created “Rock Night”')).toHaveAttribute('role', 'status');
     expect(body).toEqual({
       code: 'rock-1',
       name: 'Rock Night',
