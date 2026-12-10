@@ -126,6 +126,18 @@ AND status = 'CONFIRMED' AND the event has not started`, in the same transaction
   run, except that a plain 2-request double-cancel never caught the broken cancel (0 of 10 runs).
   The 5- and 10-request variants did (10 of 10), so they carry the weight.
 
+## Known limitations
+
+Both of these were reproduced against the test database. Each answers 500 `INTERNAL_ERROR`, and the
+transaction rolls back, so no data is corrupted or half-written.
+
+- **A valid token for a user that no longer exists** makes `POST /api/events/:id/book` fail on the
+  `Booking.userId` foreign key. Acceptable for now: there is no endpoint that deletes users, so a
+  token can only outlive its user through a manual database change.
+- **Cancelling when the event's `seatsAvailable` is already the 32-bit maximum (2,147,483,647)**
+  overflows the seat increment. Acceptable for now: it needs an admin to have added about two
+  billion seats to a single event, far beyond any real venue.
+
 ## TODO
 
 - API reference
