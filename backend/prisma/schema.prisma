@@ -21,3 +21,25 @@ model User {
   role         Role     @default(USER)
   createdAt    DateTime @default(now())
 }
+
+enum EventCategory {
+  CONCERT
+  CONFERENCE
+  SPORTS
+  THEATRE
+}
+
+model Event {
+  id             String        @id @default(uuid())
+  code           String        @unique
+  name           String
+  venue          String
+  category       EventCategory
+  dateTime       DateTime
+  ticketPrice    Decimal       @db.Decimal(10, 2)
+  seatsAvailable Int
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([dateTime])
+}
