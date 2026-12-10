@@ -53,4 +53,15 @@ describe('POST /api/events', () => {
     expect(stored.ticketPrice.toString()).toBe('49.99');
     expect(stored.seatsAvailable).toBe(100);
   });
+
+  it('trims and uppercases the code before saving', async () => {
+    const response = await request(app)
+      .post('/api/events')
+      .set('Authorization', bearer('ADMIN'))
+      .send({ ...validBody(), code: '  con-1 ' });
+
+    expect(response.status).toBe(201);
+    expect(response.body.code).toBe('CON-1');
+    expect(await prisma.event.findUnique({ where: { code: 'CON-1' } })).not.toBeNull();
+  });
 });
