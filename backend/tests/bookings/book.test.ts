@@ -2,7 +2,7 @@ import request from 'supertest';
 import { createApp } from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
 import { bearer, bearerFor } from '../helpers/auth';
-import { createEvent, createUser, resetDb } from '../helpers/db';
+import { createEvent, createUser, daysFromNow, resetDb } from '../helpers/db';
 
 const UNKNOWN_ID = '3f1c2b0e-7a54-4c1b-9d3e-5a6b7c8d9e0f';
 
@@ -185,6 +185,32 @@ describe('POST /api/events/:id/book', () => {
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('NOT_ENOUGH_SEATS');
       expect(await seatsOf(event.id)).toBe(0);
+    });
+  });
+
+  describe('events that have started', () => {
+    it('rejects a booking with 409 EVENT_ALREADY_STARTED and changes nothing', async () => {
+      const user = await createUser();
+      const event = await createEvent({ dateTime: daysFromNow(-1), seatsAvailable: 10 });
+
+      const response = await book(user, event.id, { tickets: 1 });
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        error: { code: 'EVENT_ALREADY_STARTED', message: 'This event has already started' },
+      });
+      expect(await seatsOf(event.id)).toBe(10);
+      expect(await prisma.booking.count()).toBe(0);
+    });
+
+    it('reports a started, sold-out event as started: that is the lasting reason', async () => {
+      const user = await createUser();
+      const event = await createEvent({ dateTime: daysFromNow(-1), seatsAvailable: 0 });
+
+      const response = await book(user, event.id, { tickets: 1 });
+
+      expect(response.status).toBe(409);
+      expect(response.body.error.code).toBe('EVENT_ALREADY_STARTED');
     });
   });
 });
