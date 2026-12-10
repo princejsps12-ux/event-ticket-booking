@@ -1,4 +1,3 @@
-/** Stub: behaviour comes in the green commit. */
 import type { HttpClient } from './httpClient';
 import type { PublicUserDto } from './types';
 
@@ -7,9 +6,9 @@ export interface AuthApi {
   register(details: { name: string; email: string; password: string }): Promise<PublicUserDto>;
 }
 
-export function createAuthApi(_http: HttpClient): AuthApi {
+export function createAuthApi(http: HttpClient): AuthApi {
   return {
-    login: async () => ({ token: '' }),
-    register: async () => ({}) as PublicUserDto,
+    login: (credentials) => http.post('/api/auth/login', credentials),
+    register: (details) => http.post('/api/auth/register', details),
   };
 }
