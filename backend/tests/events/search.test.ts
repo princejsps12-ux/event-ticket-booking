@@ -228,4 +228,77 @@ describe('GET /api/events/search', () => {
       ]);
     });
   });
+
+  describe('combined filters', () => {
+    it('applies every given filter together (AND)', async () => {
+      const day = (n: number) => daysFromNow(n);
+      await createEvent({
+        code: 'HIT',
+        name: 'Rock Fest',
+        venue: 'City Arena',
+        category: 'CONCERT',
+        ticketPrice: '60.00',
+        dateTime: day(5),
+      });
+      await createEvent({
+        code: 'WRONG-NAME',
+        name: 'Jazz Fest',
+        venue: 'City Arena',
+        category: 'CONCERT',
+        ticketPrice: '60.00',
+        dateTime: day(5),
+      });
+      await createEvent({
+        code: 'WRONG-VENUE',
+        name: 'Rock Fest',
+        venue: 'Old Hall',
+        category: 'CONCERT',
+        ticketPrice: '60.00',
+        dateTime: day(5),
+      });
+      await createEvent({
+        code: 'WRONG-CAT',
+        name: 'Rock Fest',
+        venue: 'City Arena',
+        category: 'SPORTS',
+        ticketPrice: '60.00',
+        dateTime: day(5),
+      });
+      await createEvent({
+        code: 'WRONG-PRICE',
+        name: 'Rock Fest',
+        venue: 'City Arena',
+        category: 'CONCERT',
+        ticketPrice: '99.00',
+        dateTime: day(5),
+      });
+      await createEvent({
+        code: 'WRONG-DATE',
+        name: 'Rock Fest',
+        venue: 'City Arena',
+        category: 'CONCERT',
+        ticketPrice: '60.00',
+        dateTime: day(25),
+      });
+
+      const response = await search({
+        name: 'rock',
+        venue: 'arena',
+        category: 'CONCERT',
+        minPrice: '50',
+        maxPrice: '70',
+        dateFrom: day(1).toISOString(),
+        dateTo: day(10).toISOString(),
+      });
+
+      expect(response.status).toBe(200);
+      expect(codes(response)).toEqual(['HIT']);
+    });
+
+    it('ignores query parameters it does not know', async () => {
+      await createEvent({ code: 'A', dateTime: daysFromNow(1) });
+
+      expect(codes(await search({ colour: 'blue' }))).toEqual(['A']);
+    });
+  });
 });
