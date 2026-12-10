@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useApi } from '@/api/ApiContext';
 import type { EventDto } from '@/api/types';
+import { AddSeatsForm } from '@/components/AddSeatsForm';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EventCard } from '@/components/EventCard';
 import { Button } from '@/components/ui/Button';
@@ -123,6 +124,7 @@ export function AdminEventsPage() {
                       Delete
                     </Button>
                   </div>
+                  <AddSeatsForm event={event} onAdded={reload} />
                 </EventCard>
               </li>
             ))}
