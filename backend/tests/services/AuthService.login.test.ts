@@ -20,7 +20,7 @@ describe('AuthService.login timing safety', () => {
       hash: jest.fn().mockResolvedValue('hashed'),
       compare: jest.fn().mockResolvedValue(false),
     };
-    const tokens: TokenService = { sign: jest.fn() };
+    const tokens: TokenService = { sign: jest.fn(), verify: jest.fn() };
     const service = new AuthService(new EmptyUserRepository(), hasher, tokens);
 
     await expect(

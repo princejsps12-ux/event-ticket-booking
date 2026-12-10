@@ -28,3 +28,9 @@ export class InvalidCredentialsError extends AppError {
     super(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
   }
 }
+
+export class UnauthorizedError extends AppError {
+  constructor(message = 'Authentication required') {
+    super(401, 'UNAUTHORIZED', message);
+  }
+}
