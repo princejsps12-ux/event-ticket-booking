@@ -36,6 +36,16 @@ export class EventCodeExistsError extends AppError {
   }
 }
 
+export class EventHasBookingsError extends AppError {
+  constructor() {
+    super(
+      409,
+      'EVENT_HAS_BOOKINGS',
+      'This event has bookings, cancelled ones included, so it cannot be deleted: booking history is kept',
+    );
+  }
+}
+
 export class EventNotFoundError extends AppError {
   constructor() {
     super(404, 'EVENT_NOT_FOUND', 'Event not found');

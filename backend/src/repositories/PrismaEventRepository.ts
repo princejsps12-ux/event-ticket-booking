@@ -1,11 +1,16 @@
 import { Event, EventUpdate, NewEvent } from '../domain/event';
-import { EventCodeExistsError, SeatLimitExceededError } from '../errors/AppError';
+import {
+  EventCodeExistsError,
+  EventHasBookingsError,
+  SeatLimitExceededError,
+} from '../errors/AppError';
 import { Prisma, PrismaClient } from '../generated/prisma/client';
 import { EventFilter, EventRepository } from './EventRepository';
 
 const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
 const RECORD_NOT_FOUND = 'P2025';
 const VALUE_OUT_OF_RANGE = 'P2020';
+const FOREIGN_KEY_VIOLATION = 'P2003';
 
 /** Prisma passes `contains` straight into LIKE, so %, _ and \ would act as wildcards. */
 function escapeLike(text: string): string {
@@ -80,6 +85,8 @@ export class PrismaEventRepository implements EventRepository {
       return true;
     } catch (error) {
       if (isKnownError(error, RECORD_NOT_FOUND)) return false;
+      // Booking.eventId is ON DELETE RESTRICT: the database refuses, whatever the code did before.
+      if (isKnownError(error, FOREIGN_KEY_VIOLATION)) throw new EventHasBookingsError();
       throw error;
     }
   }
