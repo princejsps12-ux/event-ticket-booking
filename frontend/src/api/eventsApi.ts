@@ -1,5 +1,5 @@
 import type { HttpClient, QueryParams } from './httpClient';
-import type { EventCategory, EventDto } from './types';
+import type { EventCategory, EventDto, EventInput, EventUpdate } from './types';
 
 /** What the filter bar edits: plain form strings, '' meaning "not set". */
 export interface EventFilters {
@@ -66,10 +66,20 @@ export function toSearchParams(filters: Partial<EventFilters>): QueryParams {
 
 export interface EventsApi {
   search(filters?: Partial<EventFilters>): Promise<EventDto[]>;
+  /** The next four are admin-only: anyone else gets a 403 ApiError. */
+  create(input: EventInput): Promise<EventDto>;
+  update(id: string, changes: EventUpdate): Promise<EventDto>;
+  remove(id: string): Promise<void>;
+  addSeats(id: string, seats: number): Promise<EventDto>;
 }
 
 export function createEventsApi(http: HttpClient): EventsApi {
   return {
     search: (filters = {}) => http.get<EventDto[]>('/api/events/search', toSearchParams(filters)),
+    // Stubs: behaviour comes after the failing tests.
+    create: () => Promise.resolve(undefined as never),
+    update: () => Promise.resolve(undefined as never),
+    remove: () => Promise.resolve(),
+    addSeats: () => Promise.resolve(undefined as never),
   };
 }

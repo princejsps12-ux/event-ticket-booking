@@ -81,3 +81,96 @@ describe('eventsApi.search', () => {
     expect(url).toBe(`${BASE}/api/events/search`);
   });
 });
+
+describe('eventsApi admin calls', () => {
+  const BASE = 'http://api.test';
+  const api = createEventsApi(
+    createHttpClient({ baseUrl: BASE, getToken: () => 'token', onUnauthorized: vi.fn() }),
+  );
+  const input = {
+    code: 'ROCK-1',
+    name: 'Rock Night',
+    venue: 'City Arena',
+    category: 'CONCERT' as const,
+    dateTime: '2027-03-13T18:30:00.000Z',
+    ticketPrice: 49.99,
+    seatsAvailable: 100,
+  };
+
+  it('create POSTs the event and returns the created one', async () => {
+    let body: unknown;
+    server.use(
+      http.post(`${BASE}/api/events`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ id: 'e1', ...input }, { status: 201 });
+      }),
+    );
+    await expect(api.create(input)).resolves.toMatchObject({ id: 'e1', code: 'ROCK-1' });
+    expect(body).toEqual(input);
+  });
+
+  it('create surfaces a duplicate code from the server', async () => {
+    server.use(
+      http.post(`${BASE}/api/events`, () =>
+        HttpResponse.json(
+          { error: { code: 'EVENT_CODE_EXISTS', message: 'Code taken' } },
+          { status: 409 },
+        ),
+      ),
+    );
+    await expect(api.create(input)).rejects.toMatchObject({ status: 409, message: 'Code taken' });
+  });
+
+  it('update PUTs only the changed fields to the event', async () => {
+    let body: unknown;
+    server.use(
+      http.put(`${BASE}/api/events/e1`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ id: 'e1', name: 'New name' });
+      }),
+    );
+    await expect(api.update('e1', { name: 'New name' })).resolves.toMatchObject({
+      name: 'New name',
+    });
+    expect(body).toEqual({ name: 'New name' });
+  });
+
+  it('remove DELETEs the event', async () => {
+    let method = '';
+    server.use(
+      http.delete(`${BASE}/api/events/e1`, ({ request }) => {
+        method = request.method;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await expect(api.remove('e1')).resolves.toBeUndefined();
+    expect(method).toBe('DELETE');
+  });
+
+  it('remove surfaces the has-bookings conflict', async () => {
+    server.use(
+      http.delete(`${BASE}/api/events/e1`, () =>
+        HttpResponse.json(
+          { error: { code: 'EVENT_HAS_BOOKINGS', message: 'Has bookings' } },
+          { status: 409 },
+        ),
+      ),
+    );
+    await expect(api.remove('e1')).rejects.toMatchObject({
+      status: 409,
+      code: 'EVENT_HAS_BOOKINGS',
+    });
+  });
+
+  it('addSeats POSTs the number of seats and returns the updated event', async () => {
+    let body: unknown;
+    server.use(
+      http.post(`${BASE}/api/events/e1/add-seats`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ id: 'e1', seatsAvailable: 150 });
+      }),
+    );
+    await expect(api.addSeats('e1', 50)).resolves.toMatchObject({ seatsAvailable: 150 });
+    expect(body).toEqual({ seats: 50 });
+  });
+});
