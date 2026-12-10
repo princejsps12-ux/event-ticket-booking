@@ -2,6 +2,8 @@ import bcrypt from 'bcrypt';
 import { prisma } from '../../src/lib/prisma';
 
 export async function resetDb(): Promise<void> {
+  // Bookings first: their foreign keys are ON DELETE RESTRICT.
+  await prisma.booking.deleteMany();
   await prisma.event.deleteMany();
   await prisma.user.deleteMany();
 }

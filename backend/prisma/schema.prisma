@@ -14,12 +14,13 @@ enum Role {
 }
 
 model User {
-  id           String   @id @default(uuid())
+  id           String    @id @default(uuid())
   name         String
-  email        String   @unique
+  email        String    @unique
   passwordHash String
-  role         Role     @default(USER)
-  createdAt    DateTime @default(now())
+  role         Role      @default(USER)
+  createdAt    DateTime  @default(now())
+  bookings     Booking[]
 }
 
 enum EventCategory {
@@ -40,6 +41,33 @@ model Event {
   seatsAvailable Int
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
+  bookings       Booking[]
 
   @@index([dateTime])
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Booking {
+  id          String        @id @default(uuid())
+  userId      String
+  eventId     String
+  tickets     Int
+  /// The event's ticketPrice at booking time; later price changes never touch it.
+  unitPrice   Decimal       @db.Decimal(10, 2)
+  /// unitPrice x tickets. Wider than unitPrice: 2^31 tickets x 99,999,999.99 needs 18 digits.
+  totalPrice  Decimal       @db.Decimal(20, 2)
+  status      BookingStatus @default(CONFIRMED)
+  bookedAt    DateTime      @default(now())
+  cancelledAt DateTime?
+
+  // Restrict: a user or event with bookings can't be deleted, so booking history is never lost.
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId, bookedAt])
+  @@index([eventId])
 }
