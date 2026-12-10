@@ -277,7 +277,7 @@ describe('My bookings page', () => {
     await user.click(ticketFor('Rock Night').getByRole('button', { name: 'Cancel booking' }));
     await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }));
     await screen.findByRole('alert');
-    await user.click(screen.getByRole('button', { name: 'Keep booking' }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
     await user.click(ticketFor('Rock Night').getByRole('button', { name: 'Cancel booking' }));
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
