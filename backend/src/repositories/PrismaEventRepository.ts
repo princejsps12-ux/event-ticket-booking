@@ -1,6 +1,9 @@
 import { Event, NewEvent } from '../domain/event';
-import { PrismaClient } from '../generated/prisma/client';
+import { EventCodeExistsError } from '../errors/AppError';
+import { Prisma, PrismaClient } from '../generated/prisma/client';
 import { EventRepository } from './EventRepository';
+
+const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
 
 type EventRow = Awaited<ReturnType<PrismaClient['event']['create']>>;
 
@@ -13,6 +16,17 @@ export class PrismaEventRepository implements EventRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async create(newEvent: NewEvent): Promise<Event> {
-    return toEvent(await this.prisma.event.create({ data: newEvent }));
+    try {
+      return toEvent(await this.prisma.event.create({ data: newEvent }));
+    } catch (error) {
+      // The DB unique index is the source of truth, so concurrent requests can't both win.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === UNIQUE_CONSTRAINT_VIOLATION
+      ) {
+        throw new EventCodeExistsError(newEvent.code);
+      }
+      throw error;
+    }
   }
 }

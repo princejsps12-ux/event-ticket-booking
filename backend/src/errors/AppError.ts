@@ -22,6 +22,12 @@ export class EmailAlreadyExistsError extends AppError {
   }
 }
 
+export class EventCodeExistsError extends AppError {
+  constructor(code: string) {
+    super(409, 'EVENT_CODE_EXISTS', `An event with code "${code}" already exists`);
+  }
+}
+
 export class InvalidCredentialsError extends AppError {
   constructor() {
     // One message for "no such email" and "wrong password": never reveal which one it was.
