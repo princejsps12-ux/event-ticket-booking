@@ -1,4 +1,9 @@
-import { clampTickets, getBookingState, MAX_TICKETS_PER_BOOKING } from '@/lib/bookingRules';
+import {
+  clampTickets,
+  getBookingState,
+  getCancelState,
+  MAX_TICKETS_PER_BOOKING,
+} from '@/lib/bookingRules';
 
 const NOW = new Date('2027-03-01T10:00:00Z');
 const FUTURE = '2027-03-13T14:00:00.000Z';
@@ -69,5 +74,38 @@ describe('clampTickets', () => {
   it('rounds fractions down and treats NaN as 1', () => {
     expect(clampTickets(2.9, 5)).toBe(2);
     expect(clampTickets(Number.NaN, 5)).toBe(1);
+  });
+});
+
+describe('getCancelState', () => {
+  it('lets a confirmed booking for an upcoming event be cancelled', () => {
+    expect(getCancelState({ status: 'CONFIRMED', event: { dateTime: FUTURE } }, NOW)).toEqual({
+      canCancel: true,
+    });
+  });
+
+  it('explains that a cancelled booking is already cancelled', () => {
+    expect(getCancelState({ status: 'CANCELLED', event: { dateTime: FUTURE } }, NOW)).toEqual({
+      canCancel: false,
+      reason: 'Already cancelled',
+    });
+  });
+
+  it('explains that a booking for an event that has started can no longer be cancelled', () => {
+    expect(
+      getCancelState({ status: 'CONFIRMED', event: { dateTime: '2027-02-01T10:00:00Z' } }, NOW),
+    ).toEqual({ canCancel: false, reason: 'Event already started' });
+  });
+
+  it('counts the start instant itself as started, like the backend', () => {
+    expect(
+      getCancelState({ status: 'CONFIRMED', event: { dateTime: NOW.toISOString() } }, NOW),
+    ).toEqual({ canCancel: false, reason: 'Event already started' });
+  });
+
+  it('names "cancelled" before "started", because a cancelled booking stays cancelled', () => {
+    expect(
+      getCancelState({ status: 'CANCELLED', event: { dateTime: '2027-02-01T10:00:00Z' } }, NOW),
+    ).toEqual({ canCancel: false, reason: 'Already cancelled' });
   });
 });

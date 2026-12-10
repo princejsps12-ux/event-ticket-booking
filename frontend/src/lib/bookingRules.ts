@@ -33,3 +33,13 @@ export function clampTickets(count: number, max: number): number {
   if (Number.isNaN(count)) return 1;
   return Math.min(Math.max(Math.floor(count), 1), max);
 }
+
+export type CancelState = { canCancel: true } | { canCancel: false; reason: string };
+
+/** Stub: behaviour comes after the failing tests. */
+export function getCancelState(
+  _booking: { status: 'CONFIRMED' | 'CANCELLED'; event: { dateTime: string } },
+  _now: Date,
+): CancelState {
+  return { canCancel: true };
+}
