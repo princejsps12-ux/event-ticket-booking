@@ -7,7 +7,7 @@ Full-stack take-home for Incubyte, built with strict TDD (red -> green -> refact
 ## Structure
 
 - `backend/` - Node, TypeScript, Express, PostgreSQL, Prisma, Jest, Supertest
-- `frontend/` - React, Vite, Tailwind, Vitest, React Testing Library (not started)
+- `frontend/` - React, TypeScript, Vite, Tailwind, React Router, Vitest, React Testing Library, MSW
 - `prompts/` - unedited AI chat logs
 - `CLAUDE.md` - rules for AI-assisted sessions
 
@@ -139,9 +139,64 @@ transaction rolls back, so no data is corrupted or half-written.
   overflows the seat increment. Acceptable for now: it needs an admin to have added about two
   billion seats to a single event, far beyond any real venue.
 
+## Quick start (frontend)
+
+Needs the backend running (see above). Its CORS allows exactly one origin, `CORS_ORIGIN`, which is
+`http://localhost:5173` by default, the port Vite uses.
+
+```bash
+cd frontend
+cp .env.example .env            # VITE_API_URL=http://localhost:3000
+npm install
+npm run dev                     # http://localhost:5173
+```
+
+`npm test` | `npm run lint` | `npm run typecheck` | `npm run build` | `npm run format`
+
+Tests use MSW to fake the API, so no backend is needed to run them. The dev server uses
+`strictPort`: if 5173 is taken it fails instead of picking another port (which CORS would reject).
+To use another port, start the backend with a matching `CORS_ORIGIN`.
+
+## Frontend (part 1)
+
+Register, sign in (a 401 anywhere ends the session and returns to the login page), browse upcoming
+events as ticket-stub cards, search and filter, and book tickets.
+
+| Sign in                                           | Dashboard                                               |
+| ------------------------------------------------- | ------------------------------------------------------- |
+| ![Sign in](docs/screenshots/01-login-desktop.png) | ![Dashboard](docs/screenshots/03-dashboard-desktop.png) |
+
+| Booking                                                     | Confirmed                                                       | Sold out                                              |
+| ----------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------- |
+| ![Stepper](docs/screenshots/07-booking-stepper-desktop.png) | ![Confirmed](docs/screenshots/08-booking-confirmed-desktop.png) | ![Sold out](docs/screenshots/05-sold-out-desktop.png) |
+
+Phone layout: [dashboard](docs/screenshots/03-dashboard-mobile.png),
+[booking](docs/screenshots/07-booking-stepper-mobile.png),
+[confirmed](docs/screenshots/08-booking-confirmed-mobile.png),
+[already started](docs/screenshots/06-already-started-mobile.png).
+
+Structure (`frontend/src`): `api/` one typed module per resource over a single `httpClient`
+(the only place that calls `fetch`), `auth/` session context, JWT reader and route guards,
+`hooks/`, `lib/` pure logic (money, booking rules, filters, validation), `components/`, `pages/`.
+
+Decisions worth knowing:
+
+- **Money is never a float.** Prices stay decimal strings; totals are computed in whole paise with
+  `BigInt`, and `Intl.NumberFormat` (`en-IN`) formats the string.
+- **Max 10 tickets per booking is a frontend-only UX limit** (`MAX_TICKETS_PER_BOOKING`). The
+  backend's rule is unchanged: tickets <= seats available.
+- **Times are shown in the viewer's local time with the zone abbreviation**
+  (`Sat, 14 Mar · 7:30 PM IST`).
+- **Filters live in the URL** (`/?category=CONCERT&maxPrice=2000`) and run on Search. Date filters
+  are sent as exact instants for the start and end of the user's local day, because the backend
+  reads a bare `YYYY-MM-DD` as a UTC day. Pick a start date to include events that already started.
+- **The role comes from decoding the JWT payload** (unverified). It only decides what the UI
+  shows; the server checks every request.
+- The session token is kept in `localStorage` (one-hour expiry; XSS exposure is the trade-off).
+- "My bookings" is a placeholder route until part 2.
+
 ## TODO
 
 - API reference
 - Design decisions
 - AI usage notes
-- Frontend setup
