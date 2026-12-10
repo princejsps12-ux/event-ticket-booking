@@ -119,4 +119,39 @@ describe('POST /api/bookings/:id/cancel', () => {
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
     });
   });
+
+  describe('a booking that is already cancelled', () => {
+    it('is refused with 409 BOOKING_ALREADY_CANCELLED and changes nothing', async () => {
+      const user = await createUser();
+      const event = await createEvent({ seatsAvailable: 10 });
+      const cancelledAt = new Date('2027-01-02T10:00:00Z');
+      const booking = await createBooking({ user, event, status: 'CANCELLED', cancelledAt });
+
+      const response = await cancel(user, booking.id);
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        error: {
+          code: 'BOOKING_ALREADY_CANCELLED',
+          message: 'This booking has already been cancelled',
+        },
+      });
+      const stored = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+      expect(stored.cancelledAt).toEqual(cancelledAt);
+      expect(await seatsOf(event.id)).toBe(10);
+    });
+
+    it('does not return the tickets a second time when cancelled twice in a row', async () => {
+      const user = await createUser();
+      const event = await createEvent({ seatsAvailable: 7 });
+      const booking = await createBooking({ user, event, tickets: 3 });
+
+      const first = await cancel(user, booking.id);
+      const second = await cancel(user, booking.id);
+
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(409);
+      expect(await seatsOf(event.id)).toBe(10);
+    });
+  });
 });
