@@ -1,7 +1,8 @@
-import { EMPTY_FILTERS } from '@/api/eventsApi';
 import { EventCard } from '@/components/EventCard';
+import { FilterBar } from '@/components/FilterBar';
 import { Button } from '@/components/ui/Button';
 import { Notice } from '@/components/ui/Notice';
+import { useEventFilters } from '@/hooks/useEventFilters';
 import { useEvents } from '@/hooks/useEvents';
 
 function EventsSkeleton() {
@@ -15,11 +16,16 @@ function EventsSkeleton() {
 }
 
 export function EventsPage() {
-  const { status, events, error, isRefreshing, reload } = useEvents(EMPTY_FILTERS);
+  const { filters, apply, clear, isFiltered } = useEventFilters();
+  const { status, events, error, isRefreshing, reload } = useEvents(filters);
 
   return (
     <>
       <h1 className="font-display text-4xl font-bold sm:text-5xl">Upcoming events</h1>
+
+      <div className="mt-6">
+        <FilterBar filters={filters} onApply={apply} onClear={clear} />
+      </div>
 
       <div className="mt-8" aria-busy={status === 'loading' || isRefreshing}>
         {status === 'loading' && (
@@ -42,7 +48,7 @@ export function EventsPage() {
 
         {status === 'success' && events?.length === 0 && (
           <p className="rounded-xl border-2 border-dashed border-ink/40 p-8 text-center text-lg text-ink-soft">
-            No upcoming events yet.
+            {isFiltered ? 'No events match your filters.' : 'No upcoming events yet.'}
           </p>
         )}
 
