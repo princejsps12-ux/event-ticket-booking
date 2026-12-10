@@ -27,9 +27,16 @@ export class BookingService {
     if (booking.userId !== userId)
       throw new ForbiddenError('You can only cancel your own bookings');
 
-    const cancelled = await this.bookings.cancel({ id: bookingId, now: this.now() });
-    if (!cancelled) throw new BookingAlreadyCancelledError();
-    return cancelled;
+    const now = this.now();
+    const cancelled = await this.bookings.cancel({ id: bookingId, now });
+    if (cancelled) return cancelled;
+
+    // Nothing was cancelled: say why, from the booking as it is now (not as we read it above,
+    // which a concurrent cancel may have changed). "Already cancelled" is checked first.
+    const current = await this.bookings.findById(bookingId);
+    if (!current) throw new BookingNotFoundError();
+    if (current.status === 'CANCELLED') throw new BookingAlreadyCancelledError();
+    throw new EventAlreadyStartedError();
   }
 
   async book(userId: string, eventId: string, tickets: number): Promise<Booking> {

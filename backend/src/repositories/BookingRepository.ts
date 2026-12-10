@@ -23,7 +23,7 @@ export interface BookingRepository {
    */
   /**
    * Cancels the booking and gives its tickets back to the event, in one transaction. The status
-   * flip is a conditional UPDATE (only a CONFIRMED booking), so two simultaneous cancels cannot
+   * flip is a conditional UPDATE (only a CONFIRMED booking of an event that has not started), so two simultaneous cancels cannot
    * both return the seats. Null when nothing was cancelled (and nothing changed).
    */
   cancel(request: CancelBookingRequest): Promise<Booking | null>;

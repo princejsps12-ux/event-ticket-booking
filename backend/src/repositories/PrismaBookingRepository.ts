@@ -47,7 +47,7 @@ export class PrismaBookingRepository implements BookingRepository {
         // The seats are returned only if THIS statement flipped the status: a concurrent cancel
         // finds the row already CANCELLED, matches nothing and gives nothing back.
         const booking = await tx.booking.update({
-          where: { id, status: 'CONFIRMED' },
+          where: { id, status: 'CONFIRMED', event: { dateTime: { gt: now } } },
           data: { status: 'CANCELLED', cancelledAt: now },
         });
         await tx.event.update({
