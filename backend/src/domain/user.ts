@@ -1,4 +1,7 @@
-/** The one TypeScript list of roles. The Prisma enum mirrors it; assigning a stored row to User fails to compile if they drift apart. */
+/**
+ * The one TypeScript list of roles. The Prisma enum mirrors it; assigning a stored row to User
+ * fails to compile if the two drift apart.
+ */
 export const ROLES = ['USER', 'ADMIN'] as const;
 export type Role = (typeof ROLES)[number];
 

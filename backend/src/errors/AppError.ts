@@ -41,7 +41,8 @@ export class EventHasBookingsError extends AppError {
     super(
       409,
       'EVENT_HAS_BOOKINGS',
-      'This event has bookings, cancelled ones included, so it cannot be deleted: booking history is kept',
+      'This event has bookings, cancelled ones included, ' +
+        'so it cannot be deleted: booking history is kept',
     );
   }
 }

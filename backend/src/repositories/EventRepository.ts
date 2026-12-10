@@ -30,7 +30,8 @@ export interface EventRepository {
   addSeats(id: string, seats: number): Promise<Outcome<Event, 'NOT_FOUND' | 'SEAT_LIMIT_EXCEEDED'>>;
   /**
    * Deletes the event. NOT_FOUND for an unknown id; HAS_BOOKINGS when any booking, cancelled
-   * ones included, still points at it (the foreign key refuses, so there is no check-then-delete race).
+   * ones included, still points at it. The foreign key does the refusing, so there is no
+   * check-then-delete race.
    */
   delete(id: string): Promise<Outcome<void, 'NOT_FOUND' | 'HAS_BOOKINGS'>>;
   /** Matching events, soonest first. */
