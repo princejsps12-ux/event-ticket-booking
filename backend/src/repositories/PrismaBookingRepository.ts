@@ -1,6 +1,6 @@
-import { Booking, NewBooking } from '../domain/booking';
+import { Booking } from '../domain/booking';
 import { Prisma, PrismaClient } from '../generated/prisma/client';
-import { BookingRepository } from './BookingRepository';
+import { BookingRepository, BookTicketsRequest } from './BookingRepository';
 
 const RECORD_NOT_FOUND = 'P2025';
 
@@ -14,13 +14,18 @@ function toBooking(row: BookingRow): Booking {
 export class PrismaBookingRepository implements BookingRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async bookTickets({ userId, eventId, tickets }: NewBooking): Promise<Booking | null> {
+  async bookTickets({
+    userId,
+    eventId,
+    tickets,
+    now,
+  }: BookTicketsRequest): Promise<Booking | null> {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const event = await tx.event.update({
           // The guard lives in the UPDATE itself: a read-then-write would let two requests both
           // see the last seat. Postgres re-checks it against the latest committed row.
-          where: { id: eventId, seatsAvailable: { gte: tickets } },
+          where: { id: eventId, seatsAvailable: { gte: tickets }, dateTime: { gt: now } },
           data: { seatsAvailable: { decrement: tickets } },
         });
         // The price comes from the row we just updated, so it is the price at booking time.

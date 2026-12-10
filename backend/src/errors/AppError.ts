@@ -42,6 +42,12 @@ export class EventNotFoundError extends AppError {
   }
 }
 
+export class EventAlreadyStartedError extends AppError {
+  constructor() {
+    super(409, 'EVENT_ALREADY_STARTED', 'This event has already started');
+  }
+}
+
 export class NotEnoughSeatsError extends AppError {
   constructor(seatsLeft: number) {
     const message =

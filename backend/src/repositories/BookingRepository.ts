@@ -1,10 +1,15 @@
 import { Booking, NewBooking } from '../domain/booking';
 
+export interface BookTicketsRequest extends NewBooking {
+  /** The instant the request is judged at: only events starting after it can be booked. */
+  now: Date;
+}
+
 export interface BookingRepository {
   /**
    * Takes the seats and records the booking in one transaction. The seat count is lowered by a
-   * single conditional UPDATE, so concurrent requests can never oversell. Null when nothing was
+   * single conditional UPDATE (seats left and event not started), so concurrent requests can never oversell. Null when nothing was
    * booked (and nothing changed) because no event row met the conditions.
    */
-  bookTickets(request: NewBooking): Promise<Booking | null>;
+  bookTickets(request: BookTicketsRequest): Promise<Booking | null>;
 }
