@@ -103,8 +103,9 @@ Design decisions:
   `UPDATE ... SET seatsAvailable = seatsAvailable - n WHERE id = ? AND seatsAvailable >= n AND
 dateTime > now`, in the same transaction that inserts the booking. Postgres re-checks the
   condition against the latest committed row, so two requests for the last seat cannot both win.
-  If the UPDATE matches nothing, the service reads the event once to say why: unknown, started
-  (checked before seats, because it never goes away), or not enough seats.
+  If the UPDATE matches nothing, the repository reads the event once to say why: unknown, started
+  (checked before seats, because it never goes away), or not enough seats. It returns that reason
+  as an outcome and the service maps it to the API error, so repositories never know about HTTP.
 - **The price is a snapshot.** `unitPrice` is read from the very row the UPDATE locked, so it is the
   price at that instant; `totalPrice = unitPrice x tickets` is exact `Decimal` math. Changing the
   event's price later never touches existing bookings. `totalPrice` is `Decimal(20,2)`, wider than
@@ -117,8 +118,8 @@ AND status = 'CONFIRMED' AND the event has not started`, in the same transaction
 - **403 for someone else's booking, not 404.** Booking ids are random UUIDs, so confirming that one
   exists leaks nothing useful, and a distinct 403 is clearer for clients. An unknown id is still 404.
 - **A booking is judged at one instant.** The service passes its own clock reading into the
-  repository, so "started" means the same thing in the conditional UPDATE and in the error message,
-  and tests can fix the clock.
+  repository as `bookedAt` / `cancelledAt`. That one instant decides whether the event has started
+  and is the timestamp that gets stored, so tests can fix the clock.
 - **Concurrency is tested for real.** `tests/bookings/concurrency.test.ts` fires parallel HTTP
   requests at the real test database (for example 10 requests for 1 ticket on 5 seats: exactly 5
   succeed, seats end at 0). Those tests pass on arrival, so to prove they can fail the booking and
