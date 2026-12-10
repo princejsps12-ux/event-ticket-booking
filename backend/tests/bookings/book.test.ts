@@ -105,4 +105,36 @@ describe('POST /api/events/:id/book', () => {
     expect(stored.totalPrice.toFixed(2)).toBe('100.00');
     expect(second.body).toMatchObject({ unitPrice: '80.00', totalPrice: '160.00' });
   });
+
+  describe('validation', () => {
+    it.each([
+      ['zero', { tickets: 0 }],
+      ['negative', { tickets: -1 }],
+      ['fractional', { tickets: 1.5 }],
+      ['a string', { tickets: '2' }],
+      ['null', { tickets: null }],
+      ['missing', {}],
+      ['beyond a 32-bit integer', { tickets: 2_147_483_648 }],
+    ])('rejects tickets that are %s with 400 and changes nothing', async (_label, body) => {
+      const user = await createUser();
+      const event = await createEvent({ seatsAvailable: 10 });
+
+      const response = await book(user, event.id, body);
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+      expect(response.body.error.message).toMatch(/tickets/);
+      expect(await seatsOf(event.id)).toBe(10);
+      expect(await prisma.booking.count()).toBe(0);
+    });
+
+    it('rejects a malformed event id with 400', async () => {
+      const user = await createUser();
+
+      const response = await book(user, 'not-a-uuid', { tickets: 1 });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    });
+  });
 });
