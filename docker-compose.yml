@@ -1,0 +1,38 @@
+services:
+  db-dev:
+    image: postgres:16-alpine
+    container_name: ticket-db-dev
+    environment:
+      POSTGRES_USER: ticket
+      POSTGRES_PASSWORD: ticket
+      POSTGRES_DB: ticket_dev
+    ports:
+      - "5434:5432"
+    volumes:
+      - db-dev-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticket -d ticket_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  db-test:
+    image: postgres:16-alpine
+    container_name: ticket-db-test
+    environment:
+      POSTGRES_USER: ticket
+      POSTGRES_PASSWORD: ticket
+      POSTGRES_DB: ticket_test
+    ports:
+      - "5435:5432"
+    # tmpfs: test data lives in RAM, so test runs are fast and always start clean
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticket -d ticket_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-dev-data:
