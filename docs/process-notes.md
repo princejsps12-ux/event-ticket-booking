@@ -75,6 +75,50 @@ because `CLAUDE.md` says to confirm new dependencies. The booking repository now
 booking or cancel was refused (next to the atomic WHERE clauses) and the service only maps the
 reason, which removed the duplicated rule from `BookingService`.
 
+## Frontend part 1 (`d8f6afc` to `47502fd`)
+
+How the history departs from strict red -> green -> refactor. Every other behaviour went red
+(committed alone, failing on an assertion, checked by running it) and then green. No green commit
+touches `frontend/tests/` (checked with `git show --name-only` over the whole range).
+
+Red commits that also contained tests passing on arrival, because the stub already satisfied them
+(the rest of that red commit failed): `681c006` (login has no 8-character rule), `60aa0e4` (pinned
+timezone; a 401 with no session is not an expiry), `45370b8` (no filters, no params; two cases),
+`9b7353c` (the "returns null" cases), `2ebf208` (starts signed out; sign out), `0520805` (signed-in
+users see the page), `1c5b4c3` (the `useNow` unmount test) and `b7d09e9` (zones with no abbreviation
+fall back to the GMT offset). They guard behaviour that must not regress, but they were never red.
+
+Things done outside the loop, on purpose:
+
+- `d8f6afc` scaffold (`chore`): Vite, Tailwind, Vitest, MSW wiring, no behaviour.
+- A green commit was **amended before pushing**: `fe18280` first committed with a TypeScript error
+  in `money.ts` (my command chain used `;` so the failed typecheck did not stop the commit). I
+  fixed it and amended; nothing had been pushed. Since then every commit runs behind a single gate
+  script (tests, lint, typecheck, format) that exits non-zero on any failure.
+- Two `style:` commits (`6fef219`, `47502fd`) are layout and typography only, with no new test.
+- `c4207a4` is a real bug (`en-US` prints Indian time as `GMT+5:30`, not `IST`) that a page test
+  exposed in the middle of a green step. It was fixed red-first: the failing test was committed
+  alone (`b7d09e9`) before the fix, and the page work was committed afterwards.
+- A test pinned the shape of an implementation: the "Clear filters" test keeps hold of the form
+  element, so re-keying the filter bar (my first design) failed and I switched to resetting the
+  draft when the applied filters change. The test was not edited.
+- `94a3801` (`useNow`) was committed on its own, before the booking panel that uses it.
+
+Choices a reviewer may question:
+
+- Filters live in the URL query string, and the search runs on submit (Enter or the Search button),
+  not on every keystroke. This avoids a debounce and a request per character.
+- Date filters are turned into exact instants (start and end of the user's local day) because the
+  backend reads a bare `YYYY-MM-DD` as a UTC day, which would shift results by up to a day.
+- The 10-tickets-per-booking limit is a frontend-only UX rule (`MAX_TICKETS_PER_BOOKING`); the
+  backend still allows up to the seats left.
+- The role comes from decoding the JWT payload without verifying it. It only decides what the UI
+  shows; the server verifies every request.
+- The session token is in `localStorage` behind a `TokenStorage` interface (XSS exposure is the
+  trade-off; the token expires after an hour).
+- Screenshots in `docs/screenshots/` were captured by driving the system Chrome headlessly with
+  `puppeteer-core` from a scratch folder outside the repo (nothing was added to `package.json`).
+
 ## Other things a reviewer may spot
 
 - `a68270c` moved to "TypeScript 7" module resolution, then `1c6d027` pinned TypeScript 6.0.
