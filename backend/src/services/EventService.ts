@@ -1,5 +1,11 @@
 import { Event, EventSearchCriteria, EventUpdate, NewEvent } from '../domain/event';
-import { EventNotFoundError, ValidationError } from '../errors/AppError';
+import {
+  EventCodeExistsError,
+  EventHasBookingsError,
+  EventNotFoundError,
+  SeatLimitExceededError,
+  ValidationError,
+} from '../errors/AppError';
 import { EventRepository } from '../repositories/EventRepository';
 
 export class EventService {
@@ -8,25 +14,32 @@ export class EventService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  create(input: NewEvent): Promise<Event> {
-    return this.events.create(input);
+  async create(input: NewEvent): Promise<Event> {
+    const created = await this.events.create(input);
+    if (!created.ok) throw new EventCodeExistsError(input.code);
+    return created.value;
   }
 
   async update(id: string, changes: EventUpdate): Promise<Event> {
-    const event = await this.events.update(id, changes);
-    if (!event) throw new EventNotFoundError();
-    return event;
+    const updated = await this.events.update(id, changes);
+    if (updated.ok) return updated.value;
+    if (updated.reason === 'NOT_FOUND') throw new EventNotFoundError();
+    // The code is the only unique column, so this update must have been setting one.
+    throw new EventCodeExistsError(changes.code as string);
   }
 
   async addSeats(id: string, seats: number): Promise<Event> {
-    const event = await this.events.addSeats(id, seats);
-    if (!event) throw new EventNotFoundError();
-    return event;
+    const added = await this.events.addSeats(id, seats);
+    if (added.ok) return added.value;
+    if (added.reason === 'NOT_FOUND') throw new EventNotFoundError();
+    throw new SeatLimitExceededError();
   }
 
   async delete(id: string): Promise<void> {
     const deleted = await this.events.delete(id);
-    if (!deleted) throw new EventNotFoundError();
+    if (deleted.ok) return;
+    if (deleted.reason === 'NOT_FOUND') throw new EventNotFoundError();
+    throw new EventHasBookingsError();
   }
 
   listUpcoming(): Promise<Event[]> {

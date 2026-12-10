@@ -1,4 +1,5 @@
 import { Event, EventCategory, EventUpdate, NewEvent } from '../domain/event';
+import { Outcome } from './Outcome';
 
 export interface EventFilter {
   /** Only events starting at or after this instant. */
@@ -16,15 +17,22 @@ export interface EventFilter {
 }
 
 export interface EventRepository {
-  create(newEvent: NewEvent): Promise<Event>;
+  /** The stored event, or CODE_EXISTS when another event already has this code. */
+  create(newEvent: NewEvent): Promise<Outcome<Event, 'CODE_EXISTS'>>;
   /** The event, or null when no event has this id. */
   findById(id: string): Promise<Event | null>;
-  /** The updated event, or null when no event has this id. */
-  update(id: string, changes: EventUpdate): Promise<Event | null>;
-  /** Atomically raises the seat count; null when no event has this id. */
-  addSeats(id: string, seats: number): Promise<Event | null>;
-  /** True when an event was deleted, false when no event has this id. */
-  delete(id: string): Promise<boolean>;
+  /** The updated event, NOT_FOUND for an unknown id, or CODE_EXISTS when the new code is taken. */
+  update(id: string, changes: EventUpdate): Promise<Outcome<Event, 'NOT_FOUND' | 'CODE_EXISTS'>>;
+  /**
+   * Atomically raises the seat count and returns the event. NOT_FOUND for an unknown id;
+   * SEAT_LIMIT_EXCEEDED when the total would overflow the 32-bit seat column.
+   */
+  addSeats(id: string, seats: number): Promise<Outcome<Event, 'NOT_FOUND' | 'SEAT_LIMIT_EXCEEDED'>>;
+  /**
+   * Deletes the event. NOT_FOUND for an unknown id; HAS_BOOKINGS when any booking, cancelled
+   * ones included, still points at it (the foreign key refuses, so there is no check-then-delete race).
+   */
+  delete(id: string): Promise<Outcome<void, 'NOT_FOUND' | 'HAS_BOOKINGS'>>;
   /** Matching events, soonest first. */
   find(filter: EventFilter): Promise<Event[]>;
 }

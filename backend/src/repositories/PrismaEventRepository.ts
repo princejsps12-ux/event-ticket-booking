@@ -1,12 +1,8 @@
 import { Event, EventUpdate, NewEvent } from '../domain/event';
-import {
-  EventCodeExistsError,
-  EventHasBookingsError,
-  SeatLimitExceededError,
-} from '../errors/AppError';
 import { PrismaClient } from '../generated/prisma/client';
 import { isKnownPrismaError, PrismaErrorCode } from '../lib/prismaErrors';
 import { EventFilter, EventRepository } from './EventRepository';
+import { Outcome } from './Outcome';
 
 /** Prisma passes `contains` straight into LIKE, so %, _ and \ would act as wildcards. */
 function escapeLike(text: string): string {
@@ -27,13 +23,13 @@ function toEvent(row: EventRow): Event {
 export class PrismaEventRepository implements EventRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async create(newEvent: NewEvent): Promise<Event> {
+  async create(newEvent: NewEvent): Promise<Outcome<Event, 'CODE_EXISTS'>> {
     try {
-      return toEvent(await this.prisma.event.create({ data: newEvent }));
+      return { ok: true, value: toEvent(await this.prisma.event.create({ data: newEvent })) };
     } catch (error) {
       // The DB unique index is the source of truth, so concurrent requests can't both win.
       if (isKnownPrismaError(error, PrismaErrorCode.UNIQUE_CONSTRAINT_VIOLATION)) {
-        throw new EventCodeExistsError(newEvent.code);
+        return { ok: false, reason: 'CODE_EXISTS' };
       }
       throw error;
     }
@@ -44,43 +40,59 @@ export class PrismaEventRepository implements EventRepository {
     return row && toEvent(row);
   }
 
-  async update(id: string, changes: EventUpdate): Promise<Event | null> {
+  async update(
+    id: string,
+    changes: EventUpdate,
+  ): Promise<Outcome<Event, 'NOT_FOUND' | 'CODE_EXISTS'>> {
     try {
-      return toEvent(await this.prisma.event.update({ where: { id }, data: changes }));
+      const row = await this.prisma.event.update({ where: { id }, data: changes });
+      return { ok: true, value: toEvent(row) };
     } catch (error) {
-      if (isKnownPrismaError(error, PrismaErrorCode.RECORD_NOT_FOUND)) return null;
-      if (isKnownPrismaError(error, PrismaErrorCode.UNIQUE_CONSTRAINT_VIOLATION) && changes.code) {
-        throw new EventCodeExistsError(changes.code);
+      if (isKnownPrismaError(error, PrismaErrorCode.RECORD_NOT_FOUND)) {
+        return { ok: false, reason: 'NOT_FOUND' };
+      }
+      // The code is the only unique column, so a unique violation here can only be a taken code.
+      if (isKnownPrismaError(error, PrismaErrorCode.UNIQUE_CONSTRAINT_VIOLATION)) {
+        return { ok: false, reason: 'CODE_EXISTS' };
       }
       throw error;
     }
   }
 
-  async addSeats(id: string, seats: number): Promise<Event | null> {
+  async addSeats(
+    id: string,
+    seats: number,
+  ): Promise<Outcome<Event, 'NOT_FOUND' | 'SEAT_LIMIT_EXCEEDED'>> {
     try {
       // A single UPDATE ... SET seatsAvailable = seatsAvailable + n, so concurrent calls all count.
       const row = await this.prisma.event.update({
         where: { id },
         data: { seatsAvailable: { increment: seats } },
       });
-      return toEvent(row);
+      return { ok: true, value: toEvent(row) };
     } catch (error) {
-      if (isKnownPrismaError(error, PrismaErrorCode.RECORD_NOT_FOUND)) return null;
-      if (isKnownPrismaError(error, PrismaErrorCode.VALUE_OUT_OF_RANGE))
-        throw new SeatLimitExceededError();
+      if (isKnownPrismaError(error, PrismaErrorCode.RECORD_NOT_FOUND)) {
+        return { ok: false, reason: 'NOT_FOUND' };
+      }
+      if (isKnownPrismaError(error, PrismaErrorCode.VALUE_OUT_OF_RANGE)) {
+        return { ok: false, reason: 'SEAT_LIMIT_EXCEEDED' };
+      }
       throw error;
     }
   }
 
-  async delete(id: string): Promise<boolean> {
+  async delete(id: string): Promise<Outcome<void, 'NOT_FOUND' | 'HAS_BOOKINGS'>> {
     try {
       await this.prisma.event.delete({ where: { id } });
-      return true;
+      return { ok: true, value: undefined };
     } catch (error) {
-      if (isKnownPrismaError(error, PrismaErrorCode.RECORD_NOT_FOUND)) return false;
+      if (isKnownPrismaError(error, PrismaErrorCode.RECORD_NOT_FOUND)) {
+        return { ok: false, reason: 'NOT_FOUND' };
+      }
       // Booking.eventId is ON DELETE RESTRICT: the database refuses, whatever the code did before.
-      if (isKnownPrismaError(error, PrismaErrorCode.FOREIGN_KEY_VIOLATION))
-        throw new EventHasBookingsError();
+      if (isKnownPrismaError(error, PrismaErrorCode.FOREIGN_KEY_VIOLATION)) {
+        return { ok: false, reason: 'HAS_BOOKINGS' };
+      }
       throw error;
     }
   }
