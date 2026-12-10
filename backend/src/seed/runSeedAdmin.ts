@@ -3,7 +3,7 @@ import { loadConfig } from '../config/env';
 import { prisma } from '../lib/prisma';
 import { PrismaUserRepository } from '../repositories/PrismaUserRepository';
 import { BcryptPasswordHasher } from '../security/PasswordHasher';
-import { seedAdmin } from '../seed/seedAdmin';
+import { seedAdmin } from './seedAdmin';
 
 async function main(): Promise<void> {
   const config = loadConfig();
