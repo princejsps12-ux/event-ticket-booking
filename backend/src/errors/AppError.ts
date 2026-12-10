@@ -21,3 +21,10 @@ export class EmailAlreadyExistsError extends AppError {
     super(409, 'EMAIL_ALREADY_EXISTS', 'A user with this email already exists');
   }
 }
+
+export class InvalidCredentialsError extends AppError {
+  constructor() {
+    // One message for "no such email" and "wrong password": never reveal which one it was.
+    super(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+  }
+}

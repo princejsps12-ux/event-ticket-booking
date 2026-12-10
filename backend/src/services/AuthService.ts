@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { PublicUser, toPublicUser } from '../domain/user';
+import { InvalidCredentialsError } from '../errors/AppError';
 import { UserRepository } from '../repositories/UserRepository';
 import { PasswordHasher } from '../security/PasswordHasher';
 import { TokenService } from '../security/TokenService';
@@ -15,6 +17,8 @@ export interface LoginInput {
 }
 
 export class AuthService {
+  private dummyHash?: Promise<string>;
+
   constructor(
     private readonly users: UserRepository,
     private readonly passwordHasher: PasswordHasher,
@@ -30,12 +34,20 @@ export class AuthService {
 
   async login({ email, password }: LoginInput): Promise<{ token: string }> {
     const user = await this.users.findByEmail(email);
-    if (!user) {
-      throw new Error('Unknown user');
-    }
-    if (!(await this.passwordHasher.compare(password, user.passwordHash))) {
-      throw new Error('Wrong password');
+
+    // Compare even when the user does not exist so both failures take the same time.
+    const hashToCheck = user?.passwordHash ?? (await this.getDummyHash());
+    const passwordMatches = await this.passwordHasher.compare(password, hashToCheck);
+
+    if (!user || !passwordMatches) {
+      throw new InvalidCredentialsError();
     }
     return { token: this.tokens.sign({ userId: user.id, role: user.role }) };
+  }
+
+  /** Built lazily with the configured cost so it costs the same as a real comparison. */
+  private getDummyHash(): Promise<string> {
+    this.dummyHash ??= this.passwordHasher.hash(randomUUID());
+    return this.dummyHash;
   }
 }
