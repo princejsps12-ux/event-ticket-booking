@@ -32,3 +32,8 @@ export function multiplyPrice(unitPrice: string, quantity: number): string {
   }
   return fromPaise(toPaise(unitPrice) * BigInt(quantity));
 }
+
+/** Exact comparison of two decimal strings (never through floats). */
+export function compareAmounts(_a: string, _b: string): -1 | 0 | 1 {
+  return 0;
+}

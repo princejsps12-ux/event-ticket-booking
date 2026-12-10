@@ -1,4 +1,4 @@
-import { formatRupees, multiplyPrice } from '@/lib/money';
+import { compareAmounts, formatRupees, multiplyPrice } from '@/lib/money';
 
 describe('formatRupees', () => {
   it('formats a decimal string as rupees with two places', () => {
@@ -46,5 +46,22 @@ describe('multiplyPrice', () => {
   it('rejects counts that are not whole non-negative numbers', () => {
     expect(() => multiplyPrice('10', 1.5)).toThrow();
     expect(() => multiplyPrice('10', -1)).toThrow();
+  });
+});
+
+describe('compareAmounts', () => {
+  it('orders decimal strings exactly', () => {
+    expect(compareAmounts('10', '9.99')).toBe(1);
+    expect(compareAmounts('1', '2')).toBe(-1);
+    expect(compareAmounts('99999999.99', '99999999.98')).toBe(1);
+  });
+
+  it('treats the same amount written differently as equal', () => {
+    expect(compareAmounts('0.1', '0.10')).toBe(0);
+    expect(compareAmounts('5', '5.00')).toBe(0);
+  });
+
+  it('rejects amounts that are not plain decimals', () => {
+    expect(() => compareAmounts('abc', '1')).toThrow();
   });
 });
