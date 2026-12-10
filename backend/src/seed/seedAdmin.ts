@@ -42,6 +42,10 @@ export async function seedAdmin(
   }
 
   const passwordHash = await passwordHasher.hash(password);
-  await users.create({ name, email, passwordHash, role: 'ADMIN' });
+  const created = await users.create({ name, email, passwordHash, role: 'ADMIN' });
+  if (!created.ok) {
+    // Another seed run inserted it after our lookup. Do not guess whether it is an ADMIN.
+    throw new Error(`User ${email} already exists (created by another run); run the seed again`);
+  }
   return { created: true, email };
 }

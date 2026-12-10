@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { PublicUser, toPublicUser } from '../domain/user';
-import { InvalidCredentialsError } from '../errors/AppError';
+import { EmailAlreadyExistsError, InvalidCredentialsError } from '../errors/AppError';
 import { UserRepository } from '../repositories/UserRepository';
 import { PasswordHasher } from '../security/PasswordHasher';
 import { TokenService } from '../security/TokenService';
@@ -28,8 +28,9 @@ export class AuthService {
   async register({ name, email, password }: RegisterInput): Promise<PublicUser> {
     const passwordHash = await this.passwordHasher.hash(password);
     // Role is fixed here on purpose: registration can never produce an admin.
-    const user = await this.users.create({ name, email, passwordHash, role: 'USER' });
-    return toPublicUser(user);
+    const created = await this.users.create({ name, email, passwordHash, role: 'USER' });
+    if (!created.ok) throw new EmailAlreadyExistsError();
+    return toPublicUser(created.value);
   }
 
   async login({ email, password }: LoginInput): Promise<{ token: string }> {
