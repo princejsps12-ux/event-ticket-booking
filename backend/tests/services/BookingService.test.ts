@@ -1,5 +1,4 @@
 import { Booking, BookingWithEvent } from '../../src/domain/booking';
-import { Event } from '../../src/domain/event';
 import {
   BookingAlreadyCancelledError,
   BookingNotFoundError,
@@ -10,7 +9,6 @@ import {
 } from '../../src/errors/AppError';
 import { BookingService } from '../../src/services/BookingService';
 import { fakeBookingRepository } from '../helpers/fakeBookingRepository';
-import { fakeEventRepository } from '../helpers/fakeEventRepository';
 
 const NOW = new Date('2027-06-01T12:00:00Z');
 const BEFORE = new Date('2027-05-01T12:00:00Z');
@@ -18,8 +16,7 @@ const AFTER = new Date('2027-07-01T12:00:00Z');
 
 function build() {
   const bookings = fakeBookingRepository();
-  const events = fakeEventRepository();
-  return { bookings, events, service: new BookingService(bookings, events, () => NOW) };
+  return { bookings, service: new BookingService(bookings, () => NOW) };
 }
 
 function booking(overrides: Partial<Booking> = {}): Booking {
@@ -41,26 +38,10 @@ function bookingWithEvent(overrides: Partial<Booking> = {}): BookingWithEvent {
   return { ...booking(overrides), event: { name: 'Gig', venue: 'Hall', dateTime: AFTER } };
 }
 
-function event(overrides: Partial<Event> = {}): Event {
-  return {
-    id: 'event-1',
-    code: 'EVT',
-    name: 'Gig',
-    venue: 'Hall',
-    category: 'CONCERT',
-    dateTime: AFTER,
-    ticketPrice: '10.00',
-    seatsAvailable: 5,
-    createdAt: BEFORE,
-    updatedAt: BEFORE,
-    ...overrides,
-  };
-}
-
 describe('BookingService.book', () => {
   it('hands the repository the user, event, tickets and the instant it books at', async () => {
     const { bookings, service } = build();
-    bookings.bookTickets.mockResolvedValue(booking());
+    bookings.bookTickets.mockResolvedValue({ ok: true, value: booking() });
 
     await service.book('user-1', 'event-1', 2);
 
@@ -72,48 +53,38 @@ describe('BookingService.book', () => {
     });
   });
 
-  it('returns the booking and asks no further questions when it succeeded', async () => {
-    const { bookings, events, service } = build();
+  it('returns the booking when the repository confirmed it', async () => {
+    const { bookings, service } = build();
     const confirmed = booking();
-    bookings.bookTickets.mockResolvedValue(confirmed);
+    bookings.bookTickets.mockResolvedValue({ ok: true, value: confirmed });
 
     await expect(service.book('user-1', 'event-1', 2)).resolves.toBe(confirmed);
-    expect(events.findById).not.toHaveBeenCalled();
   });
 
-  describe('when nothing was booked, it names the reason', () => {
-    it('unknown event: EventNotFoundError', async () => {
-      const { bookings, events, service } = build();
-      bookings.bookTickets.mockResolvedValue(null);
-      events.findById.mockResolvedValue(null);
+  describe('maps every reason the repository gives for booking nothing', () => {
+    it('EVENT_NOT_FOUND: EventNotFoundError', async () => {
+      const { bookings, service } = build();
+      bookings.bookTickets.mockResolvedValue({ ok: false, reason: 'EVENT_NOT_FOUND' });
 
       await expect(service.book('user-1', 'event-1', 2)).rejects.toBeInstanceOf(EventNotFoundError);
     });
 
-    it('event that has started: EventAlreadyStartedError, even when it is also sold out', async () => {
-      const { bookings, events, service } = build();
-      bookings.bookTickets.mockResolvedValue(null);
-      events.findById.mockResolvedValue(event({ dateTime: BEFORE, seatsAvailable: 0 }));
+    it('EVENT_STARTED: EventAlreadyStartedError', async () => {
+      const { bookings, service } = build();
+      bookings.bookTickets.mockResolvedValue({ ok: false, reason: 'EVENT_STARTED' });
 
       await expect(service.book('user-1', 'event-1', 2)).rejects.toBeInstanceOf(
         EventAlreadyStartedError,
       );
     });
 
-    it('event starting exactly now counts as started', async () => {
-      const { bookings, events, service } = build();
-      bookings.bookTickets.mockResolvedValue(null);
-      events.findById.mockResolvedValue(event({ dateTime: NOW }));
-
-      await expect(service.book('user-1', 'event-1', 2)).rejects.toBeInstanceOf(
-        EventAlreadyStartedError,
-      );
-    });
-
-    it('upcoming event: NotEnoughSeatsError that reports the seats left', async () => {
-      const { bookings, events, service } = build();
-      bookings.bookTickets.mockResolvedValue(null);
-      events.findById.mockResolvedValue(event({ seatsAvailable: 1 }));
+    it('NOT_ENOUGH_SEATS: NotEnoughSeatsError that reports the seats left', async () => {
+      const { bookings, service } = build();
+      bookings.bookTickets.mockResolvedValue({
+        ok: false,
+        reason: 'NOT_ENOUGH_SEATS',
+        seatsLeft: 1,
+      });
 
       const error = await service.book('user-1', 'event-1', 2).catch((e: unknown) => e);
 
@@ -146,33 +117,23 @@ describe('BookingService.cancel', () => {
     const { bookings, service } = build();
     const cancelled = booking({ status: 'CANCELLED', cancelledAt: NOW });
     bookings.findById.mockResolvedValue(bookingWithEvent());
-    bookings.cancel.mockResolvedValue(cancelled);
+    bookings.cancel.mockResolvedValue({ ok: true, value: cancelled });
 
     await expect(service.cancel('user-1', 'booking-1')).resolves.toBe(cancelled);
     expect(bookings.cancel).toHaveBeenCalledWith({ id: 'booking-1', cancelledAt: NOW });
   });
 
-  describe('when nothing was cancelled, it names the reason from the booking as it is now', () => {
-    it('now cancelled: BookingAlreadyCancelledError', async () => {
-      const { bookings, service } = build();
-      bookings.findById
-        .mockResolvedValueOnce(bookingWithEvent())
-        .mockResolvedValueOnce(bookingWithEvent({ status: 'CANCELLED', cancelledAt: BEFORE }));
-      bookings.cancel.mockResolvedValue(null);
-
-      await expect(service.cancel('user-1', 'booking-1')).rejects.toBeInstanceOf(
-        BookingAlreadyCancelledError,
-      );
-    });
-
-    it('still confirmed: EventAlreadyStartedError', async () => {
+  describe('maps every reason the repository gives for cancelling nothing', () => {
+    it.each([
+      ['BOOKING_NOT_FOUND', BookingNotFoundError],
+      ['ALREADY_CANCELLED', BookingAlreadyCancelledError],
+      ['EVENT_STARTED', EventAlreadyStartedError],
+    ] as const)('%s: %p', async (reason, expected) => {
       const { bookings, service } = build();
       bookings.findById.mockResolvedValue(bookingWithEvent());
-      bookings.cancel.mockResolvedValue(null);
+      bookings.cancel.mockResolvedValue({ ok: false, reason });
 
-      await expect(service.cancel('user-1', 'booking-1')).rejects.toBeInstanceOf(
-        EventAlreadyStartedError,
-      );
+      await expect(service.cancel('user-1', 'booking-1')).rejects.toBeInstanceOf(expected);
     });
   });
 });
