@@ -1,3 +1,4 @@
+import { BookingPanel } from '@/components/BookingPanel';
 import { EventCard } from '@/components/EventCard';
 import { FilterBar } from '@/components/FilterBar';
 import { Button } from '@/components/ui/Button';
@@ -56,7 +57,9 @@ export function EventsPage() {
           <ul className={`grid gap-8 lg:grid-cols-2 ${isRefreshing ? 'opacity-60' : ''}`}>
             {events.map((event) => (
               <li key={event.id}>
-                <EventCard event={event} />
+                <EventCard event={event}>
+                  <BookingPanel event={event} onBooked={reload} />
+                </EventCard>
               </li>
             ))}
           </ul>
