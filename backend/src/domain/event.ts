@@ -1,6 +1,10 @@
 export const EVENT_CATEGORIES = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE'] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
+/** Limits of the underlying columns: Decimal(10,2) and a 32-bit INTEGER. */
+export const MAX_TICKET_PRICE = 99_999_999.99;
+export const MAX_SEATS = 2_147_483_647;
+
 export interface Event {
   id: string;
   code: string;

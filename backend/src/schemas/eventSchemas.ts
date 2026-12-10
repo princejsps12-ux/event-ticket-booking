@@ -1,15 +1,36 @@
 import { z } from 'zod';
-import { EVENT_CATEGORIES } from '../domain/event';
+import { EVENT_CATEGORIES, MAX_SEATS, MAX_TICKET_PRICE } from '../domain/event';
+
+const nonBlank = z.string().trim().min(1, 'must not be blank');
 
 /** One canonical form, so ' con-1' and 'CON-1' can never be two different events. */
-const eventCode = z.string().trim().toUpperCase();
+const eventCode = nonBlank.toUpperCase();
+
+// Checked on the number's own text, not with arithmetic: 0.07 * 100 is 7.000000000000001 in
+// floating point, so multiplying would wrongly reject valid prices. Exponent forms (1e-7) fail too.
+const AT_MOST_TWO_DECIMALS = /^\d+(\.\d{1,2})?$/;
+
+const ticketPrice = z
+  .number()
+  .positive('must be greater than 0')
+  .max(MAX_TICKET_PRICE, `must be at most ${MAX_TICKET_PRICE}`)
+  .refine(
+    (value) => AT_MOST_TWO_DECIMALS.test(String(value)),
+    'must have at most 2 decimal places',
+  );
+
+const seatsAvailable = z
+  .number()
+  .int('must be a whole number')
+  .min(0, 'must be 0 or more')
+  .max(MAX_SEATS, `must be at most ${MAX_SEATS}`);
 
 export const createEventSchema = z.object({
   code: eventCode,
-  name: z.string(),
-  venue: z.string(),
+  name: nonBlank,
+  venue: nonBlank,
   category: z.enum(EVENT_CATEGORIES),
   dateTime: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
-  ticketPrice: z.number(),
-  seatsAvailable: z.number(),
+  ticketPrice,
+  seatsAvailable,
 });
