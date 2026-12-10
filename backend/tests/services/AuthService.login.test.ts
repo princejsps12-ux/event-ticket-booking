@@ -1,13 +1,17 @@
 import { NewUser, User } from '../../src/domain/user';
 import { InvalidCredentialsError } from '../../src/errors/AppError';
+import { Outcome } from '../../src/repositories/Outcome';
 import { UserRepository } from '../../src/repositories/UserRepository';
 import { PasswordHasher } from '../../src/security/PasswordHasher';
 import { TokenService } from '../../src/security/TokenService';
 import { AuthService } from '../../src/services/AuthService';
 
 class EmptyUserRepository implements UserRepository {
-  create(newUser: NewUser): Promise<User> {
-    return Promise.resolve({ ...newUser, id: 'id', createdAt: new Date() });
+  create(newUser: NewUser): Promise<Outcome<User, 'EMAIL_EXISTS'>> {
+    return Promise.resolve({
+      ok: true,
+      value: { ...newUser, id: 'id', createdAt: new Date() },
+    });
   }
   findByEmail(): Promise<User | null> {
     return Promise.resolve(null);
