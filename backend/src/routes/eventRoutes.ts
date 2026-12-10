@@ -5,7 +5,7 @@ import { authenticate } from '../middleware/authenticate';
 import { requireAdmin } from '../middleware/requireAdmin';
 import { validateBody } from '../middleware/validateBody';
 import { validateQuery } from '../middleware/validateQuery';
-import { createEventSchema, searchEventsSchema } from '../schemas/eventSchemas';
+import { createEventSchema, searchEventsSchema, updateEventSchema } from '../schemas/eventSchemas';
 import { TokenService } from '../security/TokenService';
 
 // Temporary: replaced route by route as each behaviour lands, test first.
@@ -23,7 +23,7 @@ export function createEventRouter(controller: EventController, tokens: TokenServ
   router.get('/search', validateQuery(searchEventsSchema), controller.search);
 
   router.post('/', requireAdmin, validateBody(createEventSchema), controller.create);
-  router.put('/:id', requireAdmin, notImplemented);
+  router.put('/:id', requireAdmin, validateBody(updateEventSchema), controller.update);
   router.delete('/:id', requireAdmin, notImplemented);
   router.post('/:id/add-seats', requireAdmin, notImplemented);
 

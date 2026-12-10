@@ -1,9 +1,10 @@
-import { Event, NewEvent } from '../domain/event';
+import { Event, EventUpdate, NewEvent } from '../domain/event';
 import { EventCodeExistsError } from '../errors/AppError';
 import { Prisma, PrismaClient } from '../generated/prisma/client';
 import { EventFilter, EventRepository } from './EventRepository';
 
 const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
+const RECORD_NOT_FOUND = 'P2025';
 
 /** Prisma passes `contains` straight into LIKE, so %, _ and \ would act as wildcards. */
 function escapeLike(text: string): string {
@@ -12,6 +13,10 @@ function escapeLike(text: string): string {
 
 function containsInsensitive(text: string | undefined) {
   return text ? { contains: escapeLike(text), mode: 'insensitive' as const } : undefined;
+}
+
+function isKnownError(error: unknown, code: string): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
 }
 
 type EventRow = Awaited<ReturnType<PrismaClient['event']['create']>>;
@@ -29,11 +34,20 @@ export class PrismaEventRepository implements EventRepository {
       return toEvent(await this.prisma.event.create({ data: newEvent }));
     } catch (error) {
       // The DB unique index is the source of truth, so concurrent requests can't both win.
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === UNIQUE_CONSTRAINT_VIOLATION
-      ) {
+      if (isKnownError(error, UNIQUE_CONSTRAINT_VIOLATION)) {
         throw new EventCodeExistsError(newEvent.code);
+      }
+      throw error;
+    }
+  }
+
+  async update(id: string, changes: EventUpdate): Promise<Event | null> {
+    try {
+      return toEvent(await this.prisma.event.update({ where: { id }, data: changes }));
+    } catch (error) {
+      if (isKnownError(error, RECORD_NOT_FOUND)) return null;
+      if (isKnownError(error, UNIQUE_CONSTRAINT_VIOLATION) && changes.code) {
+        throw new EventCodeExistsError(changes.code);
       }
       throw error;
     }

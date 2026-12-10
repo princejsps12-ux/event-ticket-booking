@@ -21,6 +21,9 @@ export interface Event {
 
 export type NewEvent = Omit<Event, 'id' | 'createdAt' | 'updatedAt'>;
 
+/** Admin edits. Seats are deliberately absent: they change only via add-seats and bookings. */
+export type EventUpdate = Partial<Omit<NewEvent, 'seatsAvailable'>>;
+
 /** What a caller may ask for; every field is optional and they combine with AND. */
 export interface EventSearchCriteria {
   name?: string;

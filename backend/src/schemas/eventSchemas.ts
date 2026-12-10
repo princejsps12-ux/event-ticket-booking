@@ -54,6 +54,9 @@ const priceFilter = z.preprocess(
     .optional(),
 );
 
+/** Every field optional. Seats are not editable here; unknown keys are stripped by zod. */
+export const updateEventSchema = createEventSchema.omit({ seatsAvailable: true }).partial();
+
 const DATE_ONLY_LENGTH = 'YYYY-MM-DD'.length;
 
 /**

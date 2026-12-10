@@ -1,5 +1,5 @@
-import { Event, EventSearchCriteria, NewEvent } from '../domain/event';
-import { ValidationError } from '../errors/AppError';
+import { Event, EventSearchCriteria, EventUpdate, NewEvent } from '../domain/event';
+import { EventNotFoundError, ValidationError } from '../errors/AppError';
 import { EventRepository } from '../repositories/EventRepository';
 
 export class EventService {
@@ -10,6 +10,12 @@ export class EventService {
 
   create(input: NewEvent): Promise<Event> {
     return this.events.create(input);
+  }
+
+  async update(id: string, changes: EventUpdate): Promise<Event> {
+    const event = await this.events.update(id, changes);
+    if (!event) throw new EventNotFoundError();
+    return event;
   }
 
   listUpcoming(): Promise<Event[]> {

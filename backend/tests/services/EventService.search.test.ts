@@ -1,14 +1,11 @@
 import { ValidationError } from '../../src/errors/AppError';
-import { EventRepository } from '../../src/repositories/EventRepository';
 import { EventService } from '../../src/services/EventService';
+import { fakeEventRepository } from '../helpers/fakeEventRepository';
 
 // The service's rules are tested against a fake repository, so no database is involved here;
 // the HTTP tests cover the real Prisma implementation.
 function build(now = new Date('2030-01-01T00:00:00.000Z')) {
-  const repository: EventRepository = {
-    create: jest.fn(),
-    find: jest.fn().mockResolvedValue([]),
-  };
+  const repository = fakeEventRepository();
   return { repository, service: new EventService(repository, () => now), now };
 }
 

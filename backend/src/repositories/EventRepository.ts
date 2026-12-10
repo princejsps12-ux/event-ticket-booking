@@ -1,4 +1,4 @@
-import { Event, EventCategory, NewEvent } from '../domain/event';
+import { Event, EventCategory, EventUpdate, NewEvent } from '../domain/event';
 
 export interface EventFilter {
   /** Only events starting at or after this instant. */
@@ -17,6 +17,8 @@ export interface EventFilter {
 
 export interface EventRepository {
   create(newEvent: NewEvent): Promise<Event>;
+  /** The updated event, or null when no event has this id. */
+  update(id: string, changes: EventUpdate): Promise<Event | null>;
   /** Matching events, soonest first. */
   find(filter: EventFilter): Promise<Event[]>;
 }

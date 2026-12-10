@@ -9,6 +9,10 @@ export class EventController {
     res.status(201).json(event);
   };
 
+  update = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+    res.status(200).json(await this.eventService.update(req.params.id, req.body));
+  };
+
   list = async (_req: Request, res: Response): Promise<void> => {
     res.status(200).json(await this.eventService.listUpcoming());
   };

@@ -28,6 +28,12 @@ export class EventCodeExistsError extends AppError {
   }
 }
 
+export class EventNotFoundError extends AppError {
+  constructor() {
+    super(404, 'EVENT_NOT_FOUND', 'Event not found');
+  }
+}
+
 export class InvalidCredentialsError extends AppError {
   constructor() {
     // One message for "no such email" and "wrong password": never reveal which one it was.
