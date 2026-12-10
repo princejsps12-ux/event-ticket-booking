@@ -49,7 +49,7 @@ the `ADMIN` role (a `USER` gets 403, no token gets 401). Auth is checked before 
 | `GET /api/events`                | any user | Upcoming events only, soonest first.                             |
 | `GET /api/events/search`         | any user | Optional filters, all combined with AND (below).                 |
 | `PUT /api/events/:id`            | admin    | Partial update. Unknown id 404, code taken by another event 409. |
-| `DELETE /api/events/:id`         | admin    | 204 with no body. Unknown id 404.                                |
+| `DELETE /api/events/:id`         | admin    | 204 with no body. Unknown id 404, event with bookings 409.       |
 | `POST /api/events/:id/add-seats` | admin    | Body `{ "seats": 50 }` (whole number >= 1), added to the count.  |
 
 Search filters: `name` and `venue` (partial, case-insensitive), `category`, `minPrice` / `maxPrice`
@@ -68,9 +68,63 @@ Design decisions:
   field with 400 so an admin can never overwrite a count that bookings will depend on. A DB
   `CHECK (seatsAvailable >= 0)` backs up the validation.
 - **Malformed ids are 400**, well-formed unknown ids are 404.
-- **Deleting an event with bookings will be blocked** (409) once bookings exist: sold tickets must
-  not vanish. That lands with the bookings feature, with a foreign key using `onDelete: Restrict`
-  so the database enforces it even under races. Until then `DELETE` is a plain delete.
+- **An event with bookings cannot be deleted** (409 `EVENT_HAS_BOOKINGS`). **Cancelled bookings
+  count too**: booking history matters more than being able to delete the event, so once anyone has
+  booked it (even if they later cancelled) the event stays. The `onDelete: Restrict` foreign key is
+  the enforcement, so there is no check-then-delete race; the API only translates the database's
+  refusal. The same Restrict protects users who have bookings.
+
+## Bookings (backend)
+
+All routes need `Authorization: Bearer <token>`; any logged-in user may use them.
+
+| Method & path                   | Notes                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------- |
+| `POST /api/events/:id/book`     | Body `{ "tickets": 2 }`, a whole number from 1 up. 201 with the booking.        |
+| `GET /api/bookings/me`          | Only your bookings, newest first, with the event's `name`, `venue`, `dateTime`. |
+| `POST /api/bookings/:id/cancel` | Cancel your own booking. 200 with the cancelled booking.                        |
+
+A booking stores `userId`, `eventId`, `tickets`, `unitPrice`, `totalPrice`, `status`
+(`CONFIRMED` / `CANCELLED`), `bookedAt` and `cancelledAt` (null until cancelled).
+
+| Situation                                           | Response                                    |
+| --------------------------------------------------- | ------------------------------------------- |
+| `tickets` not a whole number >= 1, or id not a uuid | 400 `VALIDATION_ERROR`                      |
+| `tickets` more than the seats left (or sold out)    | 400 `NOT_ENOUGH_SEATS`, seats unchanged     |
+| Booking or cancelling once the event has started    | 409 `EVENT_ALREADY_STARTED`                 |
+| Unknown event / unknown booking                     | 404 `EVENT_NOT_FOUND` / `BOOKING_NOT_FOUND` |
+| Cancelling someone else's booking (admins included) | 403 `FORBIDDEN`                             |
+| Cancelling a booking that is already cancelled      | 409 `BOOKING_ALREADY_CANCELLED`             |
+| Deleting an event that has bookings (cancelled too) | 409 `EVENT_HAS_BOOKINGS`                    |
+
+Design decisions:
+
+- **Booking never oversells, and never reads then writes.** Seats are taken by one conditional
+  `UPDATE ... SET seatsAvailable = seatsAvailable - n WHERE id = ? AND seatsAvailable >= n AND
+dateTime > now`, in the same transaction that inserts the booking. Postgres re-checks the
+  condition against the latest committed row, so two requests for the last seat cannot both win.
+  If the UPDATE matches nothing, the service reads the event once to say why: unknown, started
+  (checked before seats, because it never goes away), or not enough seats.
+- **The price is a snapshot.** `unitPrice` is read from the very row the UPDATE locked, so it is the
+  price at that instant; `totalPrice = unitPrice x tickets` is exact `Decimal` math. Changing the
+  event's price later never touches existing bookings. `totalPrice` is `Decimal(20,2)`, wider than
+  the price, because 2^31 tickets at the maximum price needs 18 digits.
+- **Cancel cannot double-return seats.** The status flip is one conditional `UPDATE ... WHERE id = ?
+AND status = 'CONFIRMED' AND the event has not started`, in the same transaction as the seat
+  increment. Of two simultaneous cancels, the second matches nothing, so it gives nothing back and
+  answers 409. The SQL Prisma generates for both statements was inspected: each is a single
+  `UPDATE ... RETURNING`, the event-start condition being an `EXISTS` in the same statement.
+- **403 for someone else's booking, not 404.** Booking ids are random UUIDs, so confirming that one
+  exists leaks nothing useful, and a distinct 403 is clearer for clients. An unknown id is still 404.
+- **A booking is judged at one instant.** The service passes its own clock reading into the
+  repository, so "started" means the same thing in the conditional UPDATE and in the error message,
+  and tests can fix the clock.
+- **Concurrency is tested for real.** `tests/bookings/concurrency.test.ts` fires parallel HTTP
+  requests at the real test database (for example 10 requests for 1 ticket on 5 seats: exactly 5
+  succeed, seats end at 0). Those tests pass on arrival, so to prove they can fail the booking and
+  the cancel were each temporarily rewritten as read-then-write: both mutants were caught on every
+  run, except that a plain 2-request double-cancel never caught the broken cancel (0 of 10 runs).
+  The 5- and 10-request variants did (10 of 10), so they carry the weight.
 
 ## TODO
 
