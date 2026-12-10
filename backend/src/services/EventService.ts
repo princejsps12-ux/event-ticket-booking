@@ -16,6 +16,10 @@ export class EventService {
   }
 
   search(criteria: EventSearchCriteria): Promise<Event[]> {
-    return this.events.find({ startsFrom: this.now(), nameContains: criteria.name });
+    return this.events.find({
+      startsFrom: this.now(),
+      nameContains: criteria.name,
+      venueContains: criteria.venue,
+    });
   }
 }

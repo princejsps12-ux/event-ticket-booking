@@ -44,4 +44,5 @@ export const createEventSchema = z.object({
 
 export const searchEventsSchema = z.object({
   name: optionalText,
+  venue: optionalText,
 });

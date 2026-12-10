@@ -10,6 +10,10 @@ function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, '\\$&');
 }
 
+function containsInsensitive(text: string | undefined) {
+  return text ? { contains: escapeLike(text), mode: 'insensitive' as const } : undefined;
+}
+
 type EventRow = Awaited<ReturnType<PrismaClient['event']['create']>>;
 
 /** Prisma hands back a Decimal object; the domain only ever sees the exact string. */
@@ -35,13 +39,12 @@ export class PrismaEventRepository implements EventRepository {
     }
   }
 
-  async find({ startsFrom, nameContains }: EventFilter): Promise<Event[]> {
+  async find({ startsFrom, nameContains, venueContains }: EventFilter): Promise<Event[]> {
     const rows = await this.prisma.event.findMany({
       where: {
         dateTime: { gte: startsFrom },
-        name: nameContains
-          ? { contains: escapeLike(nameContains), mode: 'insensitive' }
-          : undefined,
+        name: containsInsensitive(nameContains),
+        venue: containsInsensitive(venueContains),
       },
       orderBy: [{ dateTime: 'asc' }, { code: 'asc' }],
     });

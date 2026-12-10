@@ -5,6 +5,8 @@ export interface EventFilter {
   startsFrom?: Date;
   /** Case-insensitive substring of the event name. */
   nameContains?: string;
+  /** Case-insensitive substring of the venue. */
+  venueContains?: string;
 }
 
 export interface EventRepository {
