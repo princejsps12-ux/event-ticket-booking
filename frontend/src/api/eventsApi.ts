@@ -76,10 +76,10 @@ export interface EventsApi {
 export function createEventsApi(http: HttpClient): EventsApi {
   return {
     search: (filters = {}) => http.get<EventDto[]>('/api/events/search', toSearchParams(filters)),
-    // Stubs: behaviour comes after the failing tests.
-    create: () => Promise.resolve(undefined as never),
-    update: () => Promise.resolve(undefined as never),
-    remove: () => Promise.resolve(),
-    addSeats: () => Promise.resolve(undefined as never),
+    create: (input) => http.post('/api/events', input),
+    update: (id, changes) => http.put(`/api/events/${encodeURIComponent(id)}`, changes),
+    remove: (id) => http.delete(`/api/events/${encodeURIComponent(id)}`),
+    addSeats: (id, seats) =>
+      http.post(`/api/events/${encodeURIComponent(id)}/add-seats`, { seats }),
   };
 }

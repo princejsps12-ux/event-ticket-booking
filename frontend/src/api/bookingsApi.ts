@@ -12,8 +12,7 @@ export function createBookingsApi(http: HttpClient): BookingsApi {
   return {
     book: (eventId, tickets) =>
       http.post(`/api/events/${encodeURIComponent(eventId)}/book`, { tickets }),
-    // Stubs: behaviour comes after the failing tests.
-    listMine: () => Promise.resolve([]),
-    cancel: () => Promise.resolve(undefined as never),
+    listMine: () => http.get('/api/bookings/me'),
+    cancel: (bookingId) => http.post(`/api/bookings/${encodeURIComponent(bookingId)}/cancel`),
   };
 }
