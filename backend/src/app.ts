@@ -1,15 +1,19 @@
 import express, { Express } from 'express';
+import { AppConfig, loadConfig } from './config/env';
 import { buildContainer } from './container';
+import { cors } from './middleware/cors';
 import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFound';
 import { createAuthRouter } from './routes/authRoutes';
 import { createBookingRouter } from './routes/bookingRoutes';
 import { createEventRouter } from './routes/eventRoutes';
 
-export function createApp(): Express {
+export function createApp(config: AppConfig = loadConfig()): Express {
   const app = express();
-  const container = buildContainer();
+  const container = buildContainer(config);
 
+  // First, so it also answers preflights and decorates error responses.
+  app.use(cors(config.corsOrigin));
   app.use(express.json());
 
   app.get('/health', (_req, res) => {
