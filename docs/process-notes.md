@@ -119,6 +119,30 @@ Choices a reviewer may question:
 - Screenshots in `docs/screenshots/` were captured by driving the system Chrome headlessly with
   `puppeteer-core` from a scratch folder outside the repo (nothing was added to `package.json`).
 
+## Frontend part 2 (`17b4c75` to the `refactor:` commit that closes it)
+
+Every behaviour went red (committed alone, failing on assertions or Testing Library "not found"
+errors, checked by running it) and then green; no green commit touches `frontend/tests/`.
+
+- Red commits with stubs: `put`/`delete` on the http client, the bookings/events API methods,
+  `getCancelState`, `ConfirmDialog` (returns null) and `lib/eventForm.ts`. Stubs typecheck, so only
+  the tests fail. A few "accepts valid input" cases in `eventForm.test.ts` passed against the stub
+  (it returned no errors), so they were never red.
+- A test of mine was wrong: the create-page red asserted a single `status` element while the admin
+  list was still loading beside it. Found when the green failed; fixed in its own `test:` commit
+  (`ef1f03d`) before the green, not inside it.
+- The admin guard green first failed two tests (user at `/admin/events/new`, no such route yet);
+  fixed in the same green by putting a catch-all `/admin/*` behind the guard.
+- The delete and add-seats tests were first one file; split into two red/green pairs so each green
+  left the whole suite passing.
+- `AdminEventsPage` started as a heading-only placeholder in the guard commit and was replaced by
+  the list in the next red/green pair.
+- One `refactor:` with no test: dropped a sentence from the delete dialog that repeated the server's
+  409 message.
+- Real-backend run-through used a scratch database (`ticket_demo`, dropped afterwards), the backend
+  on :3100 and Vite on :5180, because :3000 and :5173 were held by another project. Screenshots
+  were taken with `puppeteer-core` from a scratch folder, as in part 1.
+
 ## Other things a reviewer may spot
 
 - `a68270c` moved to "TypeScript 7" module resolution, then `1c6d027` pinned TypeScript 6.0.

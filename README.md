@@ -193,7 +193,39 @@ Decisions worth knowing:
 - **The role comes from decoding the JWT payload** (unverified). It only decides what the UI
   shows; the server checks every request.
 - The session token is kept in `localStorage` (one-hour expiry; XSS exposure is the trade-off).
-- "My bookings" is a placeholder route until part 2.
+
+## Frontend (part 2)
+
+**My bookings** lists your bookings as tickets (newest first, as the server sorts them). Cancel is
+offered only for a confirmed booking whose event has not started; otherwise the ticket says why
+("Already cancelled", "Event already started"). Cancelling asks first in an accessible dialog (focus
+trapped, Escape closes, focus returned) and shows the server's error (for example 409 already
+cancelled) inside the dialog while the list re-reads itself.
+
+**Manage events** (`/admin`, ADMIN only; a `USER` is redirected home and never sees the nav link):
+create, edit (prefilled, sends only changed fields, no seats field), delete (confirmation, the 409
+`EVENT_HAS_BOOKINGS` message shown in the dialog) and add seats on each event. Forms mirror the
+backend's rules. Any 403 shows "Admins only: this action needs an admin account."
+
+| My bookings                                                 | Cancel dialog                                            |
+| ----------------------------------------------------------- | -------------------------------------------------------- |
+| ![My bookings](docs/screenshots/09-my-bookings-desktop.png) | ![Cancel](docs/screenshots/10-cancel-dialog-desktop.png) |
+
+| Manage events                                          | Create (validation)                                                | Delete blocked                                                   |
+| ------------------------------------------------------ | ------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| ![Admin](docs/screenshots/11-admin-events-desktop.png) | ![Create](docs/screenshots/12-admin-create-validation-desktop.png) | ![Blocked](docs/screenshots/14-admin-delete-blocked-desktop.png) |
+
+Phone layout: [my bookings](docs/screenshots/09-my-bookings-mobile.png),
+[cancel](docs/screenshots/10-cancel-dialog-mobile.png),
+[manage events](docs/screenshots/11-admin-events-mobile.png),
+[create](docs/screenshots/12-admin-create-validation-mobile.png),
+[edit](docs/screenshots/13-admin-edit-mobile.png),
+[delete blocked](docs/screenshots/14-admin-delete-blocked-mobile.png).
+
+Limits worth knowing: the API has no "get one event" and lists upcoming events only, so the admin
+page (and the edit form, which finds its event in that list) cannot show events that already
+started. The role in the token and the server's check come from the same token, so a 403 only
+happens with a stale or forged role; the message is covered by tests, not reachable by clicking.
 
 ## TODO
 
