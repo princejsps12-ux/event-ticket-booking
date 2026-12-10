@@ -175,4 +175,57 @@ describe('createHttpClient', () => {
       expect(onUnauthorized).not.toHaveBeenCalled();
     });
   });
+
+  it('PUTs a JSON body with the bearer token and returns the updated resource', async () => {
+    let seen: { auth: string | null; type: string | null; body: unknown } | null = null;
+    server.use(
+      http.put(`${BASE}/api/things/1`, async ({ request }) => {
+        seen = {
+          auth: request.headers.get('authorization'),
+          type: request.headers.get('content-type'),
+          body: await request.json(),
+        };
+        return HttpResponse.json({ id: 1, name: 'new' });
+      }),
+    );
+    const { client } = makeClient({ getToken: () => 'abc.def.ghi' });
+    await expect(client.put('/api/things/1', { name: 'new' })).resolves.toEqual({
+      id: 1,
+      name: 'new',
+    });
+    expect(seen).toEqual({
+      auth: 'Bearer abc.def.ghi',
+      type: 'application/json',
+      body: { name: 'new' },
+    });
+  });
+
+  it('DELETEs and resolves to undefined on 204', async () => {
+    let method = '';
+    server.use(
+      http.delete(`${BASE}/api/things/1`, ({ request }) => {
+        method = request.method;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await expect(makeClient().client.delete('/api/things/1')).resolves.toBeUndefined();
+    expect(method).toBe('DELETE');
+  });
+
+  it('turns a failed DELETE into an ApiError with the server message', async () => {
+    server.use(
+      http.delete(`${BASE}/api/things/1`, () =>
+        HttpResponse.json(
+          { error: { code: 'EVENT_HAS_BOOKINGS', message: 'Has bookings' } },
+          { status: 409 },
+        ),
+      ),
+    );
+    const error = await failureOf(makeClient().client.delete('/api/things/1'));
+    expect(error).toMatchObject({
+      status: 409,
+      code: 'EVENT_HAS_BOOKINGS',
+      message: 'Has bookings',
+    });
+  });
 });

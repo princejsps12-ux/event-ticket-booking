@@ -12,6 +12,8 @@ export type QueryParams = Record<string, string | undefined>;
 export interface HttpClient {
   get<T>(path: string, query?: QueryParams): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
+  put<T>(path: string, body?: unknown): Promise<T>;
+  delete(path: string): Promise<void>;
 }
 
 const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
@@ -80,5 +82,8 @@ export function createHttpClient({
   return {
     get: (path, query) => request('GET', path, { query }),
     post: (path, body) => request('POST', path, { body }),
+    // Stubs: behaviour comes after the failing tests.
+    put: () => Promise.resolve(undefined as never),
+    delete: () => Promise.resolve(),
   };
 }
