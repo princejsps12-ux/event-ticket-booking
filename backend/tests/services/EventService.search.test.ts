@@ -39,4 +39,28 @@ describe('EventService.search', () => {
     );
     expect(repository.find).not.toHaveBeenCalled();
   });
+
+  it('measures from dateFrom instead of now when it is given, so past events can be found', async () => {
+    const { repository, service } = build();
+    const dateFrom = new Date('2020-01-01T00:00:00.000Z');
+    const dateTo = new Date('2020-12-31T23:59:59.999Z');
+
+    await service.search({ dateFrom, dateTo });
+
+    expect(repository.find).toHaveBeenCalledWith(
+      expect.objectContaining({ startsFrom: dateFrom, startsTo: dateTo }),
+    );
+  });
+
+  it('rejects dateFrom after dateTo without querying', async () => {
+    const { repository, service } = build();
+
+    await expect(
+      service.search({
+        dateFrom: new Date('2030-02-01T00:00:00.000Z'),
+        dateTo: new Date('2030-01-01T00:00:00.000Z'),
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(repository.find).not.toHaveBeenCalled();
+  });
 });

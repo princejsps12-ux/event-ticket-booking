@@ -154,4 +154,78 @@ describe('GET /api/events/search', () => {
       ]);
     });
   });
+
+  describe('date filters', () => {
+    beforeEach(async () => {
+      await createEvent({ code: 'PAST-1', dateTime: new Date('2020-01-10T12:00:00Z') });
+      await createEvent({ code: 'PAST-2', dateTime: new Date('2020-03-15T09:00:00Z') });
+      await createEvent({ code: 'FUT-1', dateTime: new Date('2099-05-01T10:00:00Z') });
+      await createEvent({ code: 'FUT-2', dateTime: new Date('2099-05-02T23:30:00Z') });
+      await createEvent({ code: 'FUT-3', dateTime: new Date('2099-06-01T10:00:00Z') });
+    });
+
+    it('dateFrom opts in to past events: everything from that day onwards', async () => {
+      expect(codes(await search({ dateFrom: '2020-03-01' }))).toEqual([
+        'PAST-2',
+        'FUT-1',
+        'FUT-2',
+        'FUT-3',
+      ]);
+    });
+
+    it('dateFrom with a time is an exact, inclusive instant', async () => {
+      expect(codes(await search({ dateFrom: '2099-05-02T23:30:00Z' }))).toEqual(['FUT-2', 'FUT-3']);
+      expect(codes(await search({ dateFrom: '2099-05-02T23:30:01Z' }))).toEqual(['FUT-3']);
+    });
+
+    it('without dateFrom the results stay upcoming, even with dateTo', async () => {
+      expect(codes(await search({ dateTo: '2099-05-02' }))).toEqual(['FUT-1', 'FUT-2']);
+      expect(codes(await search({ dateTo: '2020-12-31' }))).toEqual([]);
+    });
+
+    it('a date-only dateTo includes that whole UTC day', async () => {
+      expect(codes(await search({ dateTo: '2099-05-02' }))).toContain('FUT-2');
+      expect(codes(await search({ dateTo: '2099-05-01' }))).toEqual(['FUT-1']);
+    });
+
+    it('a dateTo with a time is an exact, inclusive instant', async () => {
+      expect(codes(await search({ dateTo: '2099-05-01T10:00:00Z' }))).toEqual(['FUT-1']);
+      expect(codes(await search({ dateTo: '2099-05-01T09:59:59Z' }))).toEqual([]);
+    });
+
+    it('combines into a range, including a range entirely in the past', async () => {
+      expect(codes(await search({ dateFrom: '2020-01-01', dateTo: '2020-12-31' }))).toEqual([
+        'PAST-1',
+        'PAST-2',
+      ]);
+    });
+
+    it('rejects dateFrom after dateTo with 400', async () => {
+      const response = await search({ dateFrom: '2099-06-01', dateTo: '2099-05-01' });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+      expect(response.body.error.message).toContain('dateFrom');
+    });
+
+    it.each([
+      ['dateFrom', 'tomorrow'],
+      ['dateFrom', '2099-13-01'],
+      ['dateTo', '2099-02-30'],
+      ['dateTo', '05/01/2099'],
+    ])('rejects %s=%s with 400', async (field, value) => {
+      const response = await search({ [field]: value });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.message).toContain(field);
+    });
+
+    it('ignores blank dates', async () => {
+      expect(codes(await search({ dateFrom: '', dateTo: ' ' }))).toEqual([
+        'FUT-1',
+        'FUT-2',
+        'FUT-3',
+      ]);
+    });
+  });
 });
