@@ -79,4 +79,30 @@ describe('GET /api/events/search', () => {
       expect(codes(await search({ venue: '%' }))).toEqual([]);
     });
   });
+
+  describe('category filter', () => {
+    beforeEach(async () => {
+      await createEvent({ code: 'A', category: 'CONCERT', dateTime: daysFromNow(1) });
+      await createEvent({ code: 'B', category: 'SPORTS', dateTime: daysFromNow(2) });
+      await createEvent({ code: 'C', category: 'CONCERT', dateTime: daysFromNow(3) });
+    });
+
+    it('returns only events of that category', async () => {
+      expect(codes(await search({ category: 'CONCERT' }))).toEqual(['A', 'C']);
+      expect(codes(await search({ category: 'SPORTS' }))).toEqual(['B']);
+      expect(codes(await search({ category: 'THEATRE' }))).toEqual([]);
+    });
+
+    it.each(['MOVIE', 'concert'])('rejects the unknown category %s with 400', async (category) => {
+      const response = await search({ category });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+      expect(response.body.error.message).toContain('category');
+    });
+
+    it('ignores a blank category', async () => {
+      expect(codes(await search({ category: '' }))).toEqual(['A', 'B', 'C']);
+    });
+  });
 });
