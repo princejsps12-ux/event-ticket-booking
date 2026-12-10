@@ -13,5 +13,5 @@ export function buildContainer(config: AppConfig = loadConfig()) {
   const tokenService = new JwtTokenService(config.jwtSecret, config.jwtExpiresIn);
   const authService = new AuthService(userRepository, passwordHasher, tokenService);
 
-  return { authController: new AuthController(authService) };
+  return { authController: new AuthController(authService), tokenService };
 }
