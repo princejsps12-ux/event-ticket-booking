@@ -10,3 +10,7 @@ export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().min(1, 'email is required'),
   password: z.string().min(1, 'password is required'),
 });
+
+/** What the controllers receive once validateBody has run. */
+export type RegisterBody = z.infer<typeof registerSchema>;
+export type LoginBody = z.infer<typeof loginSchema>;

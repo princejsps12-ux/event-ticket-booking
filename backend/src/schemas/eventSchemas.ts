@@ -109,3 +109,9 @@ export const searchEventsSchema = z.object({
   dateFrom: dateFilter('start'),
   dateTo: dateFilter('end'),
 });
+
+/** What the controllers receive once validateBody / validateQuery have run. */
+export type CreateEventBody = z.infer<typeof createEventSchema>;
+export type UpdateEventBody = z.infer<typeof updateEventSchema>;
+export type AddSeatsBody = z.infer<typeof addSeatsSchema>;
+export type SearchEventsQuery = z.infer<typeof searchEventsSchema>;

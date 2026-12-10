@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { UnauthorizedError } from '../errors/AppError';
+import { BookTicketsBody } from '../schemas/bookingSchemas';
 import { BookingService } from '../services/BookingService';
 
 /** authenticate guarantees req.user on every booking route; this just narrows the type. */
@@ -19,7 +20,10 @@ export class BookingController {
     res.status(200).json(await this.bookingService.cancel(currentUserId(req), req.params.id));
   };
 
-  book = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+  book = async (
+    req: Request<{ id: string }, unknown, BookTicketsBody>,
+    res: Response,
+  ): Promise<void> => {
     const booking = await this.bookingService.book(
       currentUserId(req),
       req.params.id,

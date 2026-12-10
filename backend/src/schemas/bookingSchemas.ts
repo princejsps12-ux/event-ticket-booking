@@ -11,3 +11,6 @@ export const bookTicketsSchema = z.object({
     .min(1, 'must be at least 1')
     .max(MAX_SEATS, `must be at most ${MAX_SEATS}`),
 });
+
+/** What the controller receives once validateBody has run. */
+export type BookTicketsBody = z.infer<typeof bookTicketsSchema>;
