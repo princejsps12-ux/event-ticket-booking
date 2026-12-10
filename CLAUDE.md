@@ -16,6 +16,9 @@ Never write production code before its test.
 - No pre-commit hook runs tests, because it would block red commits. Discipline replaces the hook.
 - Backend tests hit the real test DB (`ticket_test`, port 5435). No mocking the database.
 - Tests run serially (`--runInBand`) and reset DB state between tests.
+- **A red test must fail on an assertion**, not on "Cannot find module". If the code under test does not exist yet, create an empty stub first (its own `chore:` commit, or in the red commit), so the test fails because the behaviour is missing.
+- **Everything a test needs goes in the red commit**: fakes, helpers, fixtures, config in `tests/`. A green commit never edits anything under `tests/`.
+- **Schema changes come after a failing test that needs them.** A Prisma model, column, constraint or migration is production code: write the failing test first, then the migration in the green commit.
 
 ## 2. Architecture (backend)
 
@@ -38,6 +41,8 @@ Never write production code before its test.
 Co-authored-by: Claude <noreply@anthropic.com>
 ```
 
+- Git's default message cleanup collapses two empty lines into one, so commit with `git commit --cleanup=verbatim` (or `-F` with it) to keep both. Check with `git log -1 --format=%B` before moving on. Never rewrite pushed history to fix spacing.
+- Keep a running list of process deviations (test-after commits, schema-first chores, weak reds) in `docs/process-notes.md`, to be written up honestly in the README.
 - Never commit secrets. `.env` is ignored; only `.env.example` is tracked.
 - Chat logs of AI sessions go unedited into `prompts/`.
 
