@@ -1,7 +1,8 @@
 export const EVENT_CATEGORIES = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE'] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
-export type Role = 'USER' | 'ADMIN';
+export const ROLES = ['USER', 'ADMIN'] as const;
+export type Role = (typeof ROLES)[number];
 
 /** Mirrors the backend's JSON. Dates are ISO strings and money is an exact decimal string. */
 export interface EventDto {
