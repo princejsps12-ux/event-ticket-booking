@@ -52,6 +52,7 @@ describe('GET /api/events/search', () => {
 
     it('treats % and _ literally rather than as wildcards', async () => {
       await createEvent({ code: 'D', name: '100% Rock', dateTime: daysFromNow(4) });
+      await createEvent({ code: 'E', name: '1000 Rock', dateTime: daysFromNow(5) });
 
       expect(codes(await search({ name: '100%' }))).toEqual(['D']);
       expect(codes(await search({ name: 'Rock_Night' }))).toEqual([]);

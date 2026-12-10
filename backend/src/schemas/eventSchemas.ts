@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { EVENT_CATEGORIES, MAX_SEATS, MAX_TICKET_PRICE } from '../domain/event';
 
+/** Query-string text: a blank value counts as "not provided". */
+const optionalText = z
+  .string()
+  .trim()
+  .transform((value) => value || undefined)
+  .optional();
+
 const nonBlank = z.string().trim().min(1, 'must not be blank');
 
 /** One canonical form, so ' con-1' and 'CON-1' can never be two different events. */
@@ -33,4 +40,8 @@ export const createEventSchema = z.object({
   dateTime: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
   ticketPrice,
   seatsAvailable,
+});
+
+export const searchEventsSchema = z.object({
+  name: optionalText,
 });

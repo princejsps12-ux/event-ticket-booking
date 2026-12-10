@@ -20,3 +20,8 @@ export interface Event {
 }
 
 export type NewEvent = Omit<Event, 'id' | 'createdAt' | 'updatedAt'>;
+
+/** What a caller may ask for; every field is optional and they combine with AND. */
+export interface EventSearchCriteria {
+  name?: string;
+}

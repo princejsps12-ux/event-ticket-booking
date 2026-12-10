@@ -5,6 +5,11 @@ import { EventFilter, EventRepository } from './EventRepository';
 
 const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
 
+/** Prisma passes `contains` straight into LIKE, so %, _ and \ would act as wildcards. */
+function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, '\\$&');
+}
+
 type EventRow = Awaited<ReturnType<PrismaClient['event']['create']>>;
 
 /** Prisma hands back a Decimal object; the domain only ever sees the exact string. */
@@ -30,9 +35,14 @@ export class PrismaEventRepository implements EventRepository {
     }
   }
 
-  async find({ startsFrom }: EventFilter): Promise<Event[]> {
+  async find({ startsFrom, nameContains }: EventFilter): Promise<Event[]> {
     const rows = await this.prisma.event.findMany({
-      where: { dateTime: { gte: startsFrom } },
+      where: {
+        dateTime: { gte: startsFrom },
+        name: nameContains
+          ? { contains: escapeLike(nameContains), mode: 'insensitive' }
+          : undefined,
+      },
       orderBy: [{ dateTime: 'asc' }, { code: 'asc' }],
     });
     return rows.map(toEvent);
