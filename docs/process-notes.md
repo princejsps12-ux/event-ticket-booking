@@ -176,6 +176,33 @@ errors, checked by running it) and then green; no green commit touches `frontend
   stepper and admin UI on the live site have not been clicked through by Claude.
 - The demo user was registered through the live API (`POST /api/auth/register`).
 
+## Keep-alive, slow-server notice, demo dates and live click-through
+
+- `84f3693` (`chore`): `keep-alive.yml` pings `/health` every 10 minutes. Not testable without the
+  live service; checked by triggering it once with `workflow_dispatch` (green). GitHub may delay
+  scheduled runs and disables them after 60 days without repository activity, so it is best-effort.
+- `be3039c` (red) and `feat: reschedule existing demo events...` (green): the red commit also
+  carried the `findByCode` interface method and an empty Prisma stub, plus the fake's new method,
+  so the new tests fail on assertions rather than on a missing method. Two of the four seed tests
+  passed on arrival (they cover behaviour from the earlier seed); the date window test, the
+  reschedule test and `findByCode` were red. The seed's result field changed from `skipped` to
+  `rescheduled`.
+- `528cd80` (red) and `feat: show a waking-up notice...` (green): the red commit holds stubs
+  (a monitor that is never slow, a notice that renders nothing) and a `slowAfterMs` prop threaded
+  through `AppProviders`/`ApiProvider` and the `renderApp` test helper, unused until the green. One
+  of the two app tests ("shows nothing when the server answers promptly") passed on arrival; it is
+  a guard. The monitor is tested with fake timers; the app tests use real timers and a 50 ms
+  threshold instead of faking time under Testing Library.
+- Known polish gap: the seed derives each event's time of day from "now + 18 hours", so events
+  start at odd times such as 9:18 AM IST. Dates are right, clock times are arbitrary.
+- The live click-through (`docs/screenshots/live/`) was scripted with `puppeteer-core` and the local
+  Chrome from a scratch folder, typing the published demo passwords into the real login form. Two
+  earlier script attempts failed on timing (not waiting for a list to load) after creating real
+  bookings, so the demo user has several cancelled Hamlet bookings in its history. The first
+  failed run of the admin half also created, and I deleted, a `LIVE-QA` test event.
+- The Render service redeployed from the push and re-ran the seeds; the live event dates were
+  checked through the API afterwards.
+
 ## Other things a reviewer may spot
 
 - `a68270c` moved to "TypeScript 7" module resolution, then `1c6d027` pinned TypeScript 6.0.

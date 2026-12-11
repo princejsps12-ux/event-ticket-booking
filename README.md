@@ -12,18 +12,21 @@ Full-stack take-home for Incubyte, built with strict TDD (red -> green -> refact
 - **API:** https://event-ticket-booking-api-8r45.onrender.com (Render; health check at `/health`)
 - **Database:** Neon Postgres
 
-The API runs on Render's free tier and sleeps after 15 minutes idle, so the first request can take
-30-60 seconds. Open the app, wait a moment, then sign in.
+The API runs on Render's free tier, which sleeps when idle. A scheduled GitHub Actions workflow
+(`keep-alive.yml`) pings `/health` every 10 minutes to keep it awake, and if a request still takes
+over 5 seconds the app shows "Waking up the server, this can take up to a minute".
 
 | Role  | Email                      | Password          |
 | ----- | -------------------------- | ----------------- |
 | User  | `demo-user@boxoffice.dev`  | `demo-user-2026`  |
 | Admin | `demo-admin@boxoffice.dev` | `demo-admin-2026` |
 
-These are throwaway accounts for reviewers, on a database that holds only demo data. The demo
-events (one sold out, one with 5 seats left) were dated relative to the day of the first deploy,
-so they will eventually be in the past; `npm run db:seed:demo` in `backend/` adds fresh ones only
-for codes that do not exist yet.
+These are throwaway accounts for reviewers, on a database that holds only demo data. The demo user
+already has a few cancelled Hamlet bookings from the click-through below; book anything you like.
+
+Demo events: well stocked ones start 1 to 3 months after the last deploy, the sold-out and the
+nearly sold-out one 2 to 4 weeks after it. Every Render build re-runs the idempotent seed, which
+moves existing demo events (matched by code) to fresh dates and leaves price and seats alone.
 
 ### Deployment
 
@@ -36,6 +39,22 @@ the Render dashboard, never committed.
 
 Smoke-tested against the live deployment: register, login, list, search, book, cancel (seats
 returned), a USER refused on admin create (403), admin create and delete.
+
+### Live click-through (desktop screenshots)
+
+Taken from the live Vercel site with a real Chrome, signed in as the demo user and then the demo
+admin.
+
+| User                                                                | Admin                                                                    |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Sign in](docs/screenshots/live/01-login.png)                       | [Manage events](docs/screenshots/live/09-admin-events.png)               |
+| [Dashboard](docs/screenshots/live/02-dashboard.png)                 | [Create form](docs/screenshots/live/10-admin-create-form.png)            |
+| [Search "Hamlet"](docs/screenshots/live/03-search.png)              | [Event created](docs/screenshots/live/11-admin-created.png)              |
+| [Choosing tickets](docs/screenshots/live/04-booking-stepper.png)    | [Seats added (20 to 50)](docs/screenshots/live/12-admin-seats-added.png) |
+| [Booking confirmed](docs/screenshots/live/05-booking-confirmed.png) | [Edit form](docs/screenshots/live/13-admin-edit-form.png)                |
+| [My bookings](docs/screenshots/live/06-my-bookings.png)             | [Event edited](docs/screenshots/live/14-admin-edited.png)                |
+| [Cancel dialog](docs/screenshots/live/07-cancel-dialog.png)         | [Delete dialog](docs/screenshots/live/15-admin-delete-dialog.png)        |
+| [Booking cancelled](docs/screenshots/live/08-booking-cancelled.png) | [Event deleted](docs/screenshots/live/16-admin-deleted.png)              |
 
 ## Structure
 
