@@ -1,6 +1,6 @@
 # Test report
 
-Generated on **2026-12-11** from commit [`d736ccd`](https://github.com/princejsps12-ux/event-ticket-booking/commit/d736ccdea04452996b169be40957853b565dab76)
+Generated on **2026-12-11** from commit [`5a211e6`](https://github.com/princejsps12-ux/event-ticket-booking/commit/5a211e6afab1279048bc6684974ae3249b70002c)
 (the commits after it only change documentation). Node v24.22.0.
 
 Both suites were run with coverage on a clean checkout of that commit's code:
@@ -16,9 +16,9 @@ cd frontend && npx vitest run --coverage
 
 | Suite | Test files | Tests | Passed | Failed | Skipped | Runtime |
 | --- | --- | --- | --- | --- | --- | --- |
-| Backend (Jest + Supertest, real Postgres) | 43 | 330 | 330 | 0 | 0 | 4.3 s |
+| Backend (Jest + Supertest, real Postgres) | 43 | 338 | 338 | 0 | 0 | 5.9 s |
 | Frontend (Vitest + React Testing Library + MSW) | 33 | 275 | 275 | 0 | 0 | 4.9 s |
-| **Total** | **76** | **605** | **605** | **0** | **0** | |
+| **Total** | **76** | **613** | **613** | **0** | **0** | |
 
 `npm run check` (format check, lint, typecheck, tests) also passes in both packages, and the same
 gate runs in CI on every push (see the CI badge in the README).
@@ -29,7 +29,7 @@ Whole-package totals (the headline numbers):
 
 | Suite | Lines | Branches | Functions | Statements |
 | --- | --- | --- | --- | --- |
-| Backend | 98.80% (498/504) | 92.07% (151/164) | 100.00% (116/116) | 97.80% (535/547) |
+| Backend | 98.84% (513/519) | 91.66% (165/180) | 100.00% (118/118) | 97.54% (556/570) |
 | Frontend | 99.26% (676/681) | 96.67% (524/542) | 99.59% (246/247) | 98.47% (773/785) |
 
 ### Backend, by folder (`backend/src`)
@@ -43,13 +43,13 @@ Whole-package totals (the headline numbers):
 | `errors/` | 100.0% | 100.0% | 100.0% |
 | `lib/` | 91.7% | 100.0% | 100.0% |
 | `middleware/` | 100.0% | 100.0% | 100.0% |
-| `repositories/` | 93.6% | 79.4% | 100.0% |
+| `repositories/` | 94.1% | 81.6% | 100.0% |
 | `routes/` | 100.0% | 100.0% | 100.0% |
 | `schemas/` | 100.0% | 100.0% | 100.0% |
 | `security/` | 100.0% | 83.3% | 100.0% |
-| `seed/` | 100.0% | 75.0% | 100.0% |
+| `seed/` | 100.0% | 78.6% | 100.0% |
 | `services/` | 100.0% | 100.0% | 100.0% |
-| **All files** | **98.80%** | **92.07%** | **100.00%** |
+| **All files** | **98.84%** | **91.66%** | **100.00%** |
 
 ### Frontend, by folder (`frontend/src`)
 
@@ -72,8 +72,9 @@ Whole-package totals (the headline numbers):
 - What the backend does not cover, from the per-file report: the `throw error` that re-raises an
   unexpected database error after the known-error checks in the Prisma repositories; the
   `!req.user` guard in `BookingController` (the `authenticate` middleware makes it unreachable);
-  one branch in `TokenService` for a non-object JWT payload; and the "event vanished" branch of the
-  demo seed's reschedule. An earlier run of this report (at `12a628d`) also showed the unused
+  one branch in `TokenService` for a non-object JWT payload; and the branches of the demo seed's
+  refresh for an event that vanishes between the create and the update (a race the tests cannot
+  stage without mocking the database). An earlier run of this report (at `12a628d`) also showed the unused
   `EventRepository.findById`; it was removed in `d736ccd`, which is why functions are now 100%.
 - Excluded from backend coverage (see `backend/jest.config.js`): the generated Prisma client,
   `src/server.ts` and the thin `src/seed/run*.ts` entry points. The functions they call are tested.
