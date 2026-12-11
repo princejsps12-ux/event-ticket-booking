@@ -22,9 +22,9 @@ async function main(): Promise<void> {
     },
     DEMO_ADMIN_ENV,
   );
-  console.log(
-    result.created ? `Created demo admin ${result.email}` : `Demo admin ${result.email} exists`,
-  );
+  if (result.created) console.log(`Created demo admin ${result.email}`);
+  else if (result.passwordUpdated) console.log(`Reset the password of demo admin ${result.email}`);
+  else console.log(`Demo admin ${result.email} exists`);
 }
 
 main()

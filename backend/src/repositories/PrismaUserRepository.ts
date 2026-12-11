@@ -20,10 +20,16 @@ export class PrismaUserRepository implements UserRepository {
   }
 
   async updateAdminPasswordHash(
-    _email: string,
-    _passwordHash: string,
+    email: string,
+    passwordHash: string,
   ): Promise<Outcome<void, 'NOT_FOUND'>> {
-    return { ok: false, reason: 'NOT_FOUND' };
+    // One UPDATE that matches on email AND role: a USER with this email is never touched, even
+    // if the caller's earlier lookup was stale.
+    const { count } = await this.prisma.user.updateMany({
+      where: { email, role: 'ADMIN' },
+      data: { passwordHash },
+    });
+    return count === 0 ? { ok: false, reason: 'NOT_FOUND' } : { ok: true, value: undefined };
   }
 
   findByEmail(email: string): Promise<User | null> {

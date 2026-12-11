@@ -11,9 +11,9 @@ async function main(): Promise<void> {
     users: new PrismaUserRepository(prisma),
     passwordHasher: new BcryptPasswordHasher(config.bcryptCost),
   });
-  console.log(
-    result.created ? `Created admin ${result.email}` : `Admin ${result.email} already exists`,
-  );
+  if (result.created) console.log(`Created admin ${result.email}`);
+  else if (result.passwordUpdated) console.log(`Updated the password of admin ${result.email}`);
+  else console.log(`Admin ${result.email} already exists`);
 }
 
 main()

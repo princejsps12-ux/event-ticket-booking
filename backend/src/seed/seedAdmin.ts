@@ -23,7 +23,10 @@ export interface SeedAdminResult {
 
 /**
  * Creates the admin account from ADMIN_* env values. Admins are never created through the
- * API, so this is the only way to get one. Safe to run repeatedly.
+ * API, so this is the only way to get one. Safe to run repeatedly. If the account exists and
+ * ADMIN_PASSWORD no longer matches its stored hash, the hash is replaced, so changing the
+ * variable and redeploying rotates the password. Only the ADMIN with ADMIN_EMAIL is ever
+ * touched; an existing non-admin with that email is refused, never promoted or changed.
  */
 export async function seedAdmin(
   { users, passwordHasher }: SeedAdminDeps,
@@ -40,7 +43,17 @@ export async function seedAdmin(
     if (existing.role !== 'ADMIN') {
       throw new Error(`User ${email} already exists and is not an ADMIN; refusing to promote it`);
     }
-    return { created: false, passwordUpdated: false, email };
+    // Rotation: the env value is the source of truth for the admin's password. A matching hash
+    // is left alone, so ordinary redeploys do not churn the row.
+    if (await passwordHasher.compare(password, existing.passwordHash)) {
+      return { created: false, passwordUpdated: false, email };
+    }
+    const updated = await users.updateAdminPasswordHash(email, await passwordHasher.hash(password));
+    if (!updated.ok) {
+      // Removed or demoted by hand after our lookup. Do not guess; the next run will see why.
+      throw new Error(`Admin ${email} disappeared or stopped being an ADMIN; run it again`);
+    }
+    return { created: false, passwordUpdated: true, email };
   }
 
   const passwordHash = await passwordHasher.hash(password);
