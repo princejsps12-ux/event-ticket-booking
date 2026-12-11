@@ -210,8 +210,8 @@ errors, checked by running it) and then green; no green commit touches `frontend
   theatre 20:00; IST is UTC+05:30 all year). It failed on an assertion ("19:30" vs "09:30"). Stored
   as UTC; the seed picks the IST calendar day of "now + offset" and sets the time on it. The earlier
   date-window tests still pass. Nothing needed a stub.
-- The `docs/screenshots/live/` shots predate this change, so their clock times are the old
-  arbitrary ones; the README says so rather than retaking them.
+- The `docs/screenshots/live/` shots predated this change, so they showed the old arbitrary clock
+  times. They were retaken in the final docs pass (next section).
 - **One-off, manual, not in the seed and not in git:** the five cancelled Hamlet bookings left by my
   failed click-through runs were deleted from the live Neon database with a single transaction
   (`DELETE FROM "Booking" WHERE status = 'CANCELLED' AND "userId" = <demo user>`), after a read-only
@@ -221,14 +221,49 @@ errors, checked by running it) and then green; no green commit touches `frontend
   was passed as an environment variable for that one command and not written to any file. This was
   done by direct SQL because the API has no way to delete a booking.
 
+## Final docs pass (test report, README, live screenshots, prompts)
+
+- **Test report** (`docs/test-report.md`): both suites run with coverage and the numbers copied from
+  the `json-summary` output. It was regenerated after the `findById` refactor below.
+- **`refactor: remove the unused EventRepository.findById`**: found because it was the only
+  uncovered repository method; no service called it. Removed with the suite green before and
+  after. Note this refactor commit also deleted the matching unused `jest.fn()` from
+  `tests/helpers/fakeEventRepository.ts`, so a refactor commit touched `tests/` (the other
+  `findById`, on `BookingRepository`, is used and stays).
+- **README claims were checked, not assumed.** Every API example was produced by running a local
+  server from a fresh clone against a scratch database (dropped afterwards). The setup steps were
+  run from that clone: migrations, backend tests, frontend `check`, the demo seeds and a Vite
+  start. Commit counts come from `git log`. The "AI usage" reflection is a draft of my own
+  reasoning from the logs and process notes and was handed to the author to check line by line.
+- **Live screenshots were retaken with a fresh throwaway account** (`qa-screens@boxoffice.dev`)
+  for everything that books or cancels, and the demo admin for admin screens, so the demo user's
+  history stayed clean. Claude Code does not type passwords into live sites, so the scripted Chrome
+  window stopped at the sign-in forms and the author typed the passwords; the script only waited for
+  the session token and filled in the (non-secret) email.
+- **The click-through needed several attempts, and the failures left traces.** The first run clicked
+  Book before the search had finished filtering, so the QA account booked Indie Sunrise Festival
+  and Hamlet (two tickets each); the page shows status text in capitals, so a text check also
+  timed out; and a clean-up check ran before the list had loaded. All leftover QA bookings were
+  cancelled through the UI (cancelling returns the seats). Afterwards DEMO-INDIE still showed 2 of
+  its 5 seats left although the QA account held no confirmed booking, so someone else holds those
+  tickets; that was left alone. The QA account itself stays in the live database (the API cannot
+  delete users), with several cancelled bookings in its history and a final cancelled Hamlet one. A
+  `LIVE-QA` event was created, edited, given seats and deleted again. The scripts live in a scratch
+  folder outside the repo and used `puppeteer-core`; nothing was added to `package.json`.
+- **`prompts/`**: all eight sessions copied from Claude Code's project folder, byte for byte except
+  for redactions: the Neon connection string (host and password too), the real `ADMIN_PASSWORD`
+  (printed once by Claude Code in the deployment session), JWTs and other tokens, and local paths.
+  The author also asked for their personal email address, which Claude Code puts in its context at
+  the start of each session, to be redacted. This session's file is a snapshot taken before the
+  last commit and push. The unredacted originals stay in `~/.claude/projects/`.
+
 ## Other things a reviewer may spot
 
 - `a68270c` moved to "TypeScript 7" module resolution, then `1c6d027` pinned TypeScript 6.0.
 - Commit scopes are inconsistent: some `chore(backend):`, almost everything else unscoped.
 
-## To write up in the README at the end
+## README write-up
 
-- Process and AI usage: the lists above, and the unedited chat logs in `prompts/`.
-- All `/api/events` routes (including both `GET`s) are protected: the assessment lists Events
-  under "(Protected)".
-- API reference and design decisions (the README still has them as TODO).
+Done in the final docs pass: the README now has the API reference, design decisions, the TDD
+process and deviations, known limitations and the AI usage section, with the chat logs in
+`prompts/`.
