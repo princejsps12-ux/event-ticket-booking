@@ -37,7 +37,7 @@ failing `test:` commit followed by a passing `feat:` commit in the git history.
    - **Money is exact end to end.** `Decimal(10,2)` in the database, prices as strings in the API,
      `BigInt` paise in the UI. No float touches a price or a total.
    - **The history is the evidence.** 92 `test:` commits, most of them failing red tests followed by
-     the code that passes them; 613 tests, CI green on every push; every departure from strict
+     the code that passes them; 621 tests, CI green on every push; every departure from strict
      red-green is listed with commit hashes in [docs/process-notes.md](docs/process-notes.md)
      ([TDD process](#tdd-process)).
 
@@ -473,7 +473,8 @@ cp .env.example .env            # the defaults match docker-compose; change JWT_
 npm ci
 npm run db:migrate              # apply migrations to the dev DB
 npm run db:migrate:test         # apply migrations to the test DB (needed once, for the tests)
-npm run db:seed                 # optional: creates the admin from .env (admin@example.com / change-me-admin-password)
+npm run db:seed                 # optional: creates the admin from .env (admin@example.com / change-me-admin-password);
+                                # run again after changing ADMIN_PASSWORD to rotate that admin's password
 npm run db:seed:demo            # optional: eight demo events; also `npm run db:seed:demo-admin`
 npm run dev                     # http://localhost:3000/health
 ```
@@ -528,7 +529,7 @@ Then sign in with the admin you seeded, or register a user in the app.
 database between tests and run serially. No hook runs the tests on commit, because it would block
 the deliberately failing red commits.
 
-Latest run (at commit `5a211e6`): **613 tests, all passing** (backend 338, frontend 275);
+Latest run (at commit `3d13d1f`): **621 tests, all passing** (backend 346, frontend 275);
 line coverage 98.8% backend and 99.3% frontend. Full numbers, with branches and functions, are in
 [docs/test-report.md](docs/test-report.md).
 
@@ -551,6 +552,11 @@ monitor pings `/health` every 5 minutes (the main defence), and `.github/workflo
 pings it every 10 minutes as a **backup** (GitHub may delay or skip scheduled runs, and disables
 them after 60 days without repository activity). If a request still takes over 5 seconds, the app
 shows "Waking up the server, this can take up to a minute".
+
+**Rotating the admin password.** The admin seed (run on every build) compares `ADMIN_PASSWORD` with
+the stored hash and replaces the hash if they differ, only for the user with `ADMIN_EMAIL` and only
+while that user is an `ADMIN`. So changing `ADMIN_PASSWORD` in the Render dashboard and redeploying
+rotates it; a matching password changes nothing. The same step resets the public demo admin.
 
 **Daily demo reset.** `.github/workflows/demo-reset.yml` posts to a Render deploy hook (repository
 secret `RENDER_DEPLOY_HOOK`) at 03:00 IST. The build re-runs migrations and the idempotent seeds
