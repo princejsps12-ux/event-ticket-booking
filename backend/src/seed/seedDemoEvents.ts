@@ -1,4 +1,4 @@
-import { NewEvent } from '../domain/event';
+import { EventCategory, NewEvent } from '../domain/event';
 import { EventRepository } from '../repositories/EventRepository';
 
 export interface SeedDemoEventsResult {
@@ -9,7 +9,30 @@ export interface SeedDemoEventsResult {
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
-/** Dates are offsets from "now", so the demo events are upcoming whenever the seed runs. */
+/** India Standard Time is UTC+05:30 all year (no daylight saving). */
+const IST_OFFSET_MS = 5.5 * HOUR;
+
+/** Local start time in IST for each category, as hours and minutes. */
+const START_TIME_IST: Record<EventCategory, { hours: number; minutes: number }> = {
+  CONCERT: { hours: 19, minutes: 30 },
+  CONFERENCE: { hours: 10, minutes: 0 },
+  SPORTS: { hours: 6, minutes: 0 },
+  THEATRE: { hours: 20, minutes: 0 },
+};
+
+/** The instant at which the IST calendar day of `day` shows the category's usual start time. */
+function startAt(day: Date, category: EventCategory): Date {
+  const { hours, minutes } = START_TIME_IST[category];
+  const istDay = new Date(day.getTime() + IST_OFFSET_MS);
+  const utcMidnightOfIstDay = Date.UTC(
+    istDay.getUTCFullYear(),
+    istDay.getUTCMonth(),
+    istDay.getUTCDate(),
+  );
+  return new Date(utcMidnightOfIstDay + (hours * 60 + minutes) * 60_000 - IST_OFFSET_MS);
+}
+
+/** Dates are offsets from "now" (start times come from the category), so the demo events are upcoming whenever the seed runs. */
 const DEMO_EVENTS: ReadonlyArray<Omit<NewEvent, 'dateTime'> & { startsInDays: number }> = [
   {
     code: 'DEMO-JAZZ',
@@ -108,7 +131,7 @@ export async function seedDemoEvents(
 ): Promise<SeedDemoEventsResult> {
   const result: SeedDemoEventsResult = { created: 0, rescheduled: 0 };
   for (const { startsInDays, ...event } of DEMO_EVENTS) {
-    const dateTime = new Date(now.getTime() + startsInDays * DAY + 18 * HOUR);
+    const dateTime = startAt(new Date(now.getTime() + startsInDays * DAY), event.category);
     const outcome = await events.create({ ...event, dateTime });
     if (outcome.ok) {
       result.created += 1;
