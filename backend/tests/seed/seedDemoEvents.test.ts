@@ -1,7 +1,7 @@
 import { prisma } from '../../src/lib/prisma';
 import { PrismaEventRepository } from '../../src/repositories/PrismaEventRepository';
 import { seedDemoEvents } from '../../src/seed/seedDemoEvents';
-import { resetDb } from '../helpers/db';
+import { createBooking, createUser, resetDb } from '../helpers/db';
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = new Date('2026-12-11T10:00:00Z');
@@ -30,7 +30,12 @@ describe('seedDemoEvents', () => {
     const result = await runSeed();
 
     const events = await prisma.event.findMany();
-    expect(result).toEqual({ created: events.length, rescheduled: 0 });
+    expect(result).toEqual({
+      created: events.length,
+      rescheduled: 0,
+      restored: 0,
+      keptForBookings: 0,
+    });
     expect(events.length).toBeGreaterThanOrEqual(6);
     expect(events.every((event) => event.dateTime > now)).toBe(true);
     expect(new Set(events.map((event) => event.category)).size).toBeGreaterThanOrEqual(3);
@@ -71,26 +76,82 @@ describe('seedDemoEvents', () => {
     }
   });
 
-  it('on a later run moves existing events to fresh dates and touches nothing else', async () => {
+  it('on a later run moves existing events to fresh dates and leaves the price alone', async () => {
     await runSeed();
     const before = await prisma.event.findMany({ orderBy: { code: 'asc' } });
     expect(before.length).toBeGreaterThan(0);
-    await prisma.event.update({
-      where: { id: before[0].id },
-      data: { ticketPrice: '1.00', seatsAvailable: 7 },
-    });
+    await prisma.event.update({ where: { id: before[0].id }, data: { ticketPrice: '1.00' } });
     const later = new Date(now.getTime() + 60 * DAY);
 
     const result = await runSeed(later);
 
-    expect(result).toEqual({ created: 0, rescheduled: before.length });
+    expect(result).toEqual({
+      created: 0,
+      rescheduled: before.length,
+      restored: 0,
+      keptForBookings: 0,
+    });
     const after = await prisma.event.findMany({ orderBy: { code: 'asc' } });
     expect(after).toHaveLength(before.length);
     expect(after.every((event) => event.dateTime > later)).toBe(true);
     expect(after[0].ticketPrice.toString()).toBe('1');
-    expect(after[0].seatsAvailable).toBe(7);
-    expect(after.slice(1).map((event) => event.seatsAvailable)).toEqual(
-      before.slice(1).map((event) => event.seatsAvailable),
+    expect(after.map((event) => event.seatsAvailable)).toEqual(
+      before.map((event) => event.seatsAvailable),
     );
+  });
+
+  describe('resetting seats on a later run', () => {
+    async function firstSeeded() {
+      await runSeed();
+      return (await prisma.event.findMany({ orderBy: { code: 'asc' } }))[0];
+    }
+
+    it('puts the seeded seat count back when the event has no bookings', async () => {
+      const seeded = await firstSeeded();
+      await prisma.event.update({ where: { id: seeded.id }, data: { seatsAvailable: 0 } });
+
+      const result = await runSeed();
+
+      expect(result).toMatchObject({ restored: 1, keptForBookings: 0 });
+      const after = await prisma.event.findUniqueOrThrow({ where: { id: seeded.id } });
+      expect(after.seatsAvailable).toBe(seeded.seatsAvailable);
+    });
+
+    it('also resets an event whose only bookings are cancelled', async () => {
+      const seeded = await firstSeeded();
+      const user = await createUser();
+      await createBooking({ user, event: seeded, status: 'CANCELLED', cancelledAt: new Date() });
+      await prisma.event.update({ where: { id: seeded.id }, data: { seatsAvailable: 1 } });
+
+      const result = await runSeed();
+
+      expect(result).toMatchObject({ restored: 1, keptForBookings: 0 });
+      const after = await prisma.event.findUniqueOrThrow({ where: { id: seeded.id } });
+      expect(after.seatsAvailable).toBe(seeded.seatsAvailable);
+    });
+
+    it('keeps the seats of an event that has a confirmed booking', async () => {
+      const seeded = await firstSeeded();
+      const user = await createUser();
+      await createBooking({ user, event: seeded, tickets: 2 });
+      await prisma.event.update({
+        where: { id: seeded.id },
+        data: { seatsAvailable: seeded.seatsAvailable - 2 },
+      });
+
+      const result = await runSeed();
+
+      expect(result).toMatchObject({ restored: 0, keptForBookings: 1 });
+      const after = await prisma.event.findUniqueOrThrow({ where: { id: seeded.id } });
+      expect(after.seatsAvailable).toBe(seeded.seatsAvailable - 2);
+    });
+
+    it('counts nothing when the seats are already the seeded value', async () => {
+      await runSeed();
+
+      const result = await runSeed();
+
+      expect(result).toMatchObject({ restored: 0, keptForBookings: 0 });
+    });
   });
 });

@@ -122,6 +122,59 @@ describe('PrismaEventRepository', () => {
     });
   });
 
+  describe('restoreSeats', () => {
+    it('sets the seat count to the given value when the event has no bookings', async () => {
+      const event = await createEvent({ seatsAvailable: 3 });
+
+      const outcome = await repository.restoreSeats(event.id, 120);
+
+      expect(outcome.ok && outcome.value.seatsAvailable).toBe(120);
+      expect(
+        (await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).seatsAvailable,
+      ).toBe(120);
+    });
+
+    it('also restores when every booking is cancelled', async () => {
+      const user = await createUser();
+      const event = await createEvent({ seatsAvailable: 98 });
+      await createBooking({
+        user,
+        event,
+        tickets: 2,
+        status: 'CANCELLED',
+        cancelledAt: new Date(),
+      });
+
+      const outcome = await repository.restoreSeats(event.id, 100);
+
+      expect(outcome.ok).toBe(true);
+      expect(
+        (await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).seatsAvailable,
+      ).toBe(100);
+    });
+
+    it('reports HAS_CONFIRMED_BOOKINGS and leaves the seats alone when a booking is confirmed', async () => {
+      const user = await createUser();
+      const event = await createEvent({ seatsAvailable: 98 });
+      await createBooking({ user, event, tickets: 2 });
+
+      await expect(repository.restoreSeats(event.id, 100)).resolves.toEqual({
+        ok: false,
+        reason: 'HAS_CONFIRMED_BOOKINGS',
+      });
+      expect(
+        (await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).seatsAvailable,
+      ).toBe(98);
+    });
+
+    it('reports an unknown id as NOT_FOUND', async () => {
+      await expect(repository.restoreSeats(UNKNOWN_ID, 100)).resolves.toEqual({
+        ok: false,
+        reason: 'NOT_FOUND',
+      });
+    });
+  });
+
   describe('delete', () => {
     it('removes the event and reports success', async () => {
       const event = await createEvent();

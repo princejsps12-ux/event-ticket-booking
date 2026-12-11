@@ -81,6 +81,13 @@ export class PrismaEventRepository implements EventRepository {
     }
   }
 
+  async restoreSeats(
+    _id: string,
+    _seats: number,
+  ): Promise<Outcome<Event, 'NOT_FOUND' | 'HAS_CONFIRMED_BOOKINGS'>> {
+    return { ok: false, reason: 'NOT_FOUND' };
+  }
+
   async delete(id: string): Promise<Outcome<void, 'NOT_FOUND' | 'HAS_BOOKINGS'>> {
     try {
       await this.prisma.event.delete({ where: { id } });

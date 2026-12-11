@@ -29,6 +29,16 @@ export interface EventRepository {
    */
   addSeats(id: string, seats: number): Promise<Outcome<Event, 'NOT_FOUND' | 'SEAT_LIMIT_EXCEEDED'>>;
   /**
+   * Sets the seat count back to `seats`, but only while no CONFIRMED booking points at the event
+   * (cancelled ones do not count: their seats are already back). NOT_FOUND for an unknown id;
+   * HAS_CONFIRMED_BOOKINGS otherwise, with the count untouched. For resetting demo data, not for
+   * the API: seats still change only through add-seats and bookings there.
+   */
+  restoreSeats(
+    id: string,
+    seats: number,
+  ): Promise<Outcome<Event, 'NOT_FOUND' | 'HAS_CONFIRMED_BOOKINGS'>>;
+  /**
    * Deletes the event. NOT_FOUND for an unknown id; HAS_BOOKINGS when any booking, cancelled
    * ones included, still points at it. The foreign key does the refusing, so there is no
    * check-then-delete race.

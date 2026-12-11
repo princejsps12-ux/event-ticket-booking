@@ -4,6 +4,10 @@ import { EventRepository } from '../repositories/EventRepository';
 export interface SeedDemoEventsResult {
   created: number;
   rescheduled: number;
+  /** Existing events whose seat count was put back to the seeded value. */
+  restored: number;
+  /** Existing events whose seats were left alone because a confirmed booking exists. */
+  keptForBookings: number;
 }
 
 const HOUR = 60 * 60 * 1000;
@@ -129,7 +133,12 @@ export async function seedDemoEvents(
   { events }: { events: EventRepository },
   now: Date = new Date(),
 ): Promise<SeedDemoEventsResult> {
-  const result: SeedDemoEventsResult = { created: 0, rescheduled: 0 };
+  const result: SeedDemoEventsResult = {
+    created: 0,
+    rescheduled: 0,
+    restored: 0,
+    keptForBookings: 0,
+  };
   for (const { startsInDays, ...event } of DEMO_EVENTS) {
     const dateTime = startAt(new Date(now.getTime() + startsInDays * DAY), event.category);
     const outcome = await events.create({ ...event, dateTime });
