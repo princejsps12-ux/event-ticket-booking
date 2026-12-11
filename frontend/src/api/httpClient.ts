@@ -1,10 +1,13 @@
 import { ApiError } from './ApiError';
+import type { SlowRequestMonitor } from './slowRequestMonitor';
 
 export interface HttpClientConfig {
   baseUrl: string;
   getToken: () => string | null;
   /** Called when a request that carried a token is rejected with 401 (the session is over). */
   onUnauthorized: () => void;
+  /** Told about every request, so the UI can react when one is slow. */
+  monitor?: SlowRequestMonitor;
 }
 
 export type QueryParams = Record<string, string | undefined>;
@@ -39,6 +42,7 @@ export function createHttpClient({
   baseUrl,
   getToken,
   onUnauthorized,
+  monitor,
 }: HttpClientConfig): HttpClient {
   const root = baseUrl.replace(/\/+$/, '');
 
@@ -59,11 +63,12 @@ export function createHttpClient({
 
     let response: Response;
     try {
-      response = await fetch(url, {
+      const pending = fetch(url, {
         method,
         headers,
         body: options.body === undefined ? undefined : JSON.stringify(options.body),
       });
+      response = await (monitor ? monitor.track(pending) : pending);
     } catch {
       throw new ApiError(0, 'NETWORK_ERROR', NETWORK_MESSAGE);
     }
