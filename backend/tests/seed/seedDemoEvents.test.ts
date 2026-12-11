@@ -14,6 +14,12 @@ function daysAfter(date: Date, from: Date): number {
   return (date.getTime() - from.getTime()) / DAY;
 }
 
+/** The wall-clock time (HH:MM) in India Standard Time, UTC+05:30 with no daylight saving. */
+function istClockTime(date: Date): string {
+  const ist = new Date(date.getTime() + 5.5 * 60 * 60 * 1000);
+  return ist.toISOString().slice(11, 16);
+}
+
 /** The sold-out and nearly sold-out events: the only ones with 5 seats or fewer. */
 const isScarce = (event: { seatsAvailable: number }) => event.seatsAvailable <= 5;
 
@@ -53,6 +59,15 @@ describe('seedDemoEvents', () => {
     for (const event of stocked) {
       expect(daysAfter(event.dateTime, now)).toBeGreaterThanOrEqual(30);
       expect(daysAfter(event.dateTime, now)).toBeLessThanOrEqual(90);
+    }
+  });
+
+  it('starts each event at a realistic local time in IST, stored as UTC', async () => {
+    await runSeed();
+
+    const expected = { CONCERT: '19:30', CONFERENCE: '10:00', SPORTS: '06:00', THEATRE: '20:00' };
+    for (const event of await prisma.event.findMany()) {
+      expect(istClockTime(event.dateTime)).toBe(expected[event.category]);
     }
   });
 
