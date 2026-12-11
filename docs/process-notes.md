@@ -250,12 +250,12 @@ errors, checked by running it) and then green; no green commit touches `frontend
   delete users), with several cancelled bookings in its history and a final cancelled Hamlet one. A
   `LIVE-QA` event was created, edited, given seats and deleted again. The scripts live in a scratch
   folder outside the repo and used `puppeteer-core`; nothing was added to `package.json`.
-- **`prompts/`**: all eight sessions copied from Claude Code's project folder, byte for byte except
+- **`prompts/`**: all nine sessions copied from Claude Code's project folder, byte for byte except
   for redactions: the Neon connection string (host and password too), the real `ADMIN_PASSWORD`
   (printed once by Claude Code in the deployment session), JWTs and other tokens, and local paths.
   The author also asked for their personal email address, which Claude Code puts in its context at
-  the start of each session, to be redacted. This session's file is a snapshot taken before the
-  last commit and push. The unredacted originals stay in `~/.claude/projects/`.
+  the start of each session, to be redacted. The last session's file is a snapshot taken before its
+  last commits and push. The unredacted originals stay in `~/.claude/projects/`.
 
 ## Strict final review and the shared-demo reset
 

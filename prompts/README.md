@@ -5,7 +5,7 @@ Claude Code's own project folder: one JSON object per line (my prompts, Claude C
 reasoning, every tool call and its result). Nothing is summarised, edited or converted. The only
 changes are the redactions listed below.
 
-Eight sessions, in order. Times are IST (UTC+05:30); the repository's first commit is at 01:55 on
+Nine sessions, in order. Times are IST (UTC+05:30); the repository's first commit is at 01:55 on
 11 December 2026.
 
 | File | When (IST) | What the session did |
@@ -17,14 +17,15 @@ Eight sessions, in order. Times are IST (UTC+05:30); the repository's first comm
 | [`4c38b947-0be6-457d-b4a7-a7a7e44747d8.jsonl`](4c38b947-0be6-457d-b4a7-a7a7e44747d8.jsonl) | 11 Dec, 03:25 to 03:52 | Frontend part 1: the design direction, register and login, the events dashboard as ticket stubs, search and filters, the booking flow, screenshots. |
 | [`2fabaf10-d56e-480e-856c-1cc32595be16.jsonl`](2fabaf10-d56e-480e-856c-1cc32595be16.jsonl) | 11 Dec, 03:53 to 04:16 | Frontend part 2: My Bookings with the cancel dialog, the admin pages (create, edit, delete, add seats), screenshots; then the `npm run check` script and follow-ups before CI. |
 | [`32e2ff5e-87e1-4eb2-b3c9-b486452b9652.jsonl`](32e2ff5e-87e1-4eb2-b3c9-b486452b9652.jsonl) | 11 Dec, 13:12 to 15:48 | CI and deployment: GitHub Actions, Neon, Render and Vercel, the demo seeds, the live smoke test, the keep-alive workflow and "waking up" notice, demo dates, the first live click-through, realistic IST start times, and the one-off cleanup of the demo user's bookings. |
-| [`b3c29869-8be4-46be-a18f-2fd846000f55.jsonl`](b3c29869-8be4-46be-a18f-2fd846000f55.jsonl) | 11 Dec, from 15:49 | The final documentation and review session: retaking the live screenshots, the test report, the README and its AI-usage section, removing the unused `findById`, then a strict final review (fresh-clone test, requirement checklist, secrets scan, link and number checks). It was still running when the file was copied, so it ends before its last commits and pushes. |
+| [`b3c29869-8be4-46be-a18f-2fd846000f55.jsonl`](b3c29869-8be4-46be-a18f-2fd846000f55.jsonl) | 11 Dec, from 15:49 | The final documentation and review session: retaking the live screenshots, the test report, the README and its AI-usage section, removing the unused `findById`, then a strict final review (fresh-clone test, requirement checklist, secrets scan, link and number checks), and the admin-password rotation through the seed (red, then green) with its docs. |
+| [`2dfceb4c-0511-4294-bba1-cdf15b450e4d.jsonl`](2dfceb4c-0511-4294-bba1-cdf15b450e4d.jsonl) | 11 Dec, from 17:13 | The submission wrap-up, after I rotated the Neon and admin passwords myself: linking the planning chat, refreshing these logs, a last secrets scan, the push and the CI check. It was still running when the file was copied, so it ends before its last commits and pushes. |
 
 ## Planning chat (claude.ai)
 
 The planning conversation with Claude in claude.ai, where the assessment and the stack were
 discussed and many of the prompts above were drafted:
 
-**Share link: _to be added by the author_**
+**Share link: <https://claude.ai/share/d8b95361-0987-4a42-ad85-9a7af1ecb279>**
 
 ## What was redacted
 

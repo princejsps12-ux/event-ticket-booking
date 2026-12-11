@@ -739,7 +739,7 @@ I used two AI tools, in different roles, and every AI-assisted commit carries th
   the pipeline and the stack, and helped me draft many of the instructions and follow-ups I then
   gave Claude Code. I reviewed each decision before sending it.
 
-The eight Claude Code sessions are in [prompts/](prompts/README.md) exactly as saved (JSON Lines),
+The nine Claude Code sessions are in [prompts/](prompts/README.md) exactly as saved (JSON Lines),
 with only secrets and local paths redacted; the planning chat link is listed there too.
 
 **How I used them**
