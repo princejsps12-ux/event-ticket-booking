@@ -6,6 +6,37 @@ Full-stack take-home for Incubyte, built with strict TDD (red -> green -> refact
 
 > Work in progress. Full documentation will be added at the end.
 
+## Live demo
+
+- **App:** https://event-ticket-booking-alpha.vercel.app (Vercel)
+- **API:** https://event-ticket-booking-api-8r45.onrender.com (Render; health check at `/health`)
+- **Database:** Neon Postgres
+
+The API runs on Render's free tier and sleeps after 15 minutes idle, so the first request can take
+30-60 seconds. Open the app, wait a moment, then sign in.
+
+| Role  | Email                      | Password          |
+| ----- | -------------------------- | ----------------- |
+| User  | `demo-user@boxoffice.dev`  | `demo-user-2026`  |
+| Admin | `demo-admin@boxoffice.dev` | `demo-admin-2026` |
+
+These are throwaway accounts for reviewers, on a database that holds only demo data. The demo
+events (one sold out, one with 5 seats left) were dated relative to the day of the first deploy,
+so they will eventually be in the past; `npm run db:seed:demo` in `backend/` adds fresh ones only
+for codes that do not exist yet.
+
+### Deployment
+
+`.github/workflows/ci.yml` runs the backend (Postgres service, migrations, `npm run check`) and the
+frontend (`npm run check`, build) as separate jobs on every push and PR to `main`, and uploads a
+coverage report from each as an artifact. `render.yaml` defines the API service (build runs
+`prisma migrate deploy`, then the idempotent seeds); `frontend/vercel.json` rewrites all routes to
+`index.html` so React Router URLs survive a refresh. Secrets (`DATABASE_URL`, `ADMIN_*`) are set in
+the Render dashboard, never committed.
+
+Smoke-tested against the live deployment: register, login, list, search, book, cancel (seats
+returned), a USER refused on admin create (403), admin create and delete.
+
 ## Structure
 
 - `backend/` - Node, TypeScript, Express, PostgreSQL, Prisma, Jest, Supertest

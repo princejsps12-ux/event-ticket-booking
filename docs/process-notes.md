@@ -154,6 +154,28 @@ errors, checked by running it) and then green; no green commit touches `frontend
   `tests/`. The green first failed that test, which is how it was found.
 - `912ebd8` (`chore`) adds the `check` npm script to both packages; no behaviour, no test.
 
+## CI and deployment (`856f614` to the live deploy)
+
+- `856f614`, `07449c9`, `ffe5eaf` are `chore:` commits with no tests: the coverage scripts, the
+  GitHub Actions workflow and the Render/Vercel config are configuration, verified by CI itself
+  going green on the push rather than by a red test first.
+- `@vitest/coverage-v8` is a new frontend dependency, added without a separate approval step because
+  the task asked for frontend coverage reports.
+- `9fb4867` (red) and its green (demo events seed) follow the normal cycle; the red failed on
+  assertions. Pushing them together meant CI only ran on the tip, so the red commit itself was
+  never run in CI.
+- `48134b9`: `runSeedDemoAdmin.ts` (and `runSeedDemo.ts`) are thin entry points with no tests, like
+  the existing `runSeedAdmin.ts`; the logic they call (`seedAdmin`, `seedDemoEvents`) is tested. The
+  demo admin's credentials are hard-coded on purpose (throwaway, published in the README).
+- Deployment was done by hand in the Render and Vercel dashboards (no Render connector was
+  available, and the Vercel connector lacked access to the account's scope), not by Claude. The
+  Neon string and the real admin password were entered by the owner, never committed.
+- Smoke test of the live app was done with `curl` against the API, plus a check that the deployed
+  bundle points at the Render URL, the CORS preflight allows the Vercel origin and deep links
+  return the app. The browser UI was not driven with typed passwords, so the sign-in screen, booking
+  stepper and admin UI on the live site have not been clicked through by Claude.
+- The demo user was registered through the live API (`POST /api/auth/register`).
+
 ## Other things a reviewer may spot
 
 - `a68270c` moved to "TypeScript 7" module resolution, then `1c6d027` pinned TypeScript 6.0.
