@@ -82,10 +82,23 @@ export class PrismaEventRepository implements EventRepository {
   }
 
   async restoreSeats(
-    _id: string,
-    _seats: number,
+    id: string,
+    seats: number,
   ): Promise<Outcome<Event, 'NOT_FOUND' | 'HAS_CONFIRMED_BOOKINGS'>> {
-    return { ok: false, reason: 'NOT_FOUND' };
+    return this.prisma.$transaction(async (tx) => {
+      // Lock the event row first. Booking and cancelling both update this row before they commit,
+      // so once we hold the lock no booking can appear between the check below and the write,
+      // and any booking already in flight has finished and is visible to the count.
+      const locked = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "Event" WHERE id = ${id} FOR UPDATE`;
+      if (locked.length === 0) return { ok: false, reason: 'NOT_FOUND' } as const;
+
+      const confirmed = await tx.booking.count({ where: { eventId: id, status: 'CONFIRMED' } });
+      if (confirmed > 0) return { ok: false, reason: 'HAS_CONFIRMED_BOOKINGS' } as const;
+
+      const row = await tx.event.update({ where: { id }, data: { seatsAvailable: seats } });
+      return { ok: true, value: toEvent(row) } as const;
+    });
   }
 
   async delete(id: string): Promise<Outcome<void, 'NOT_FOUND' | 'HAS_BOOKINGS'>> {

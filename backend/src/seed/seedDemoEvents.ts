@@ -112,12 +112,26 @@ const DEMO_EVENTS: ReadonlyArray<Omit<NewEvent, 'dateTime'> & { startsInDays: nu
   },
 ];
 
-/** Moves the event with this code to a new date; false if it vanished since the create. */
-async function reschedule(events: EventRepository, code: string, dateTime: Date): Promise<boolean> {
+type SeatsOutcome = 'unchanged' | 'restored' | 'kept';
+
+/**
+ * Moves the event with this code to a new date and, unless it has a confirmed booking, puts its
+ * seat count back to the seeded value. Null if the event vanished since the create.
+ */
+async function refresh(
+  events: EventRepository,
+  code: string,
+  dateTime: Date,
+  seeded: number,
+): Promise<SeatsOutcome | null> {
   const existing = await events.findByCode(code);
-  if (!existing) return false;
-  const outcome = await events.update(existing.id, { dateTime });
-  return outcome.ok;
+  if (!existing) return null;
+  const moved = await events.update(existing.id, { dateTime });
+  if (!moved.ok) return null;
+  if (existing.seatsAvailable === seeded) return 'unchanged';
+  const restored = await events.restoreSeats(existing.id, seeded);
+  if (restored.ok) return 'restored';
+  return restored.reason === 'HAS_CONFIRMED_BOOKINGS' ? 'kept' : 'unchanged';
 }
 
 /**
@@ -125,9 +139,11 @@ async function reschedule(events: EventRepository, code: string, dateTime: Date)
  * one and a sold-out one among them. Well stocked events start 1 to 3 months out and the two
  * scarce ones 2 to 4 weeks out, so nothing expires while the demo is being reviewed.
  *
- * Safe to run repeatedly: an event whose code already exists only has its date moved to the
- * same offset from "now", so the demo stays upcoming. Price, seats and every other field,
- * including an admin's edits, are left alone.
+ * Safe to run repeatedly, and it doubles as the daily demo reset: an event whose code already
+ * exists has its date moved to the same offset from "now", so the demo stays upcoming, and its
+ * seats put back to the seeded value unless a confirmed booking exists (then they are kept, so
+ * the booking and the count stay consistent). Price and every other field, including an admin's
+ * edits, are left alone.
  */
 export async function seedDemoEvents(
   { events }: { events: EventRepository },
@@ -144,9 +160,13 @@ export async function seedDemoEvents(
     const outcome = await events.create({ ...event, dateTime });
     if (outcome.ok) {
       result.created += 1;
-    } else if (await reschedule(events, event.code, dateTime)) {
-      result.rescheduled += 1;
+      continue;
     }
+    const seats = await refresh(events, event.code, dateTime, event.seatsAvailable);
+    if (seats === null) continue;
+    result.rescheduled += 1;
+    if (seats === 'restored') result.restored += 1;
+    if (seats === 'kept') result.keptForBookings += 1;
   }
   return result;
 }

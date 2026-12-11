@@ -4,10 +4,13 @@ import { PrismaEventRepository } from '../repositories/PrismaEventRepository';
 import { seedDemoEvents } from './seedDemoEvents';
 
 async function main(): Promise<void> {
-  const { created, rescheduled } = await seedDemoEvents({
+  const { created, rescheduled, restored, keptForBookings } = await seedDemoEvents({
     events: new PrismaEventRepository(prisma),
   });
-  console.log(`Demo events: ${created} created, ${rescheduled} rescheduled`);
+  console.log(
+    `Demo events: ${created} created, ${rescheduled} rescheduled, ` +
+      `${restored} seat counts restored, ${keptForBookings} kept because of confirmed bookings`,
+  );
 }
 
 main()
