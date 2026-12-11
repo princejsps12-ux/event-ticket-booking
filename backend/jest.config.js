@@ -10,4 +10,6 @@ module.exports = {
   // Generated Prisma files import './x.js' while the source is x.ts
   moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },
   clearMocks: true,
+  collectCoverageFrom: ['src/**/*.ts', '!src/generated/**', '!src/server.ts', '!src/seed/run*.ts'],
+  coverageReporters: ['text-summary', 'lcov', 'json-summary'],
 };
