@@ -1,5 +1,7 @@
 # Event Ticket Booking System
 
+[![CI](https://github.com/princejsps12-ux/event-ticket-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/princejsps12-ux/event-ticket-booking/actions/workflows/ci.yml)
+
 Full-stack take-home for Incubyte, built with strict TDD (red -> green -> refactor in git history).
 
 > Work in progress. Full documentation will be added at the end.
