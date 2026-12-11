@@ -257,6 +257,36 @@ errors, checked by running it) and then green; no green commit touches `frontend
   the start of each session, to be redacted. This session's file is a snapshot taken before the
   last commit and push. The unredacted originals stay in `~/.claude/projects/`.
 
+## Strict final review and the shared-demo reset
+
+- **Final review findings** (fixed or reported): the README's setup steps broke when run in one
+  shell (`cd frontend` straight after the backend block), `CLAUDE.md` said logs go in "unedited"
+  although the committed ones are redacted, a stray `prompts/.gitkeep`, and the GitHub keep-alive
+  schedule had never fired on its own (only the manual run). A secrets scan of the tree and all
+  230 commits found nothing. Two backend red commits (`8c0abf0`, `f461a09`) were re-run from their
+  own trees and fail on assertions; the same check on two frontend reds did not run (my harness
+  found no test files), so those rely on the earlier checks above.
+- **The live demo is being changed by other people.** The "Indie Sunrise Festival" seats went from
+  the seeded 5, to 3 (the QA account's booking), to 2, to 0 within an hour, with no confirmed
+  bookings on the QA account or the demo user. That is what the shared-demo note and the reset
+  are for. A read-only check (the demo user's My Bookings through the browser, since no API
+  endpoint lists other users' bookings) showed no bookings for the demo user.
+- **Demo reset, red then green.** `test: add failing tests for resetting demo seats...` holds the
+  tests plus stubs (`restoreSeats` answering NOT_FOUND, two zero counters on the seed result) so
+  the six new tests fail on assertions; it also replaces the old seed test that asserted seats are
+  left alone, because that behaviour was deliberately changed. The green commit touches no test.
+  `restoreSeats` locks the event row (`SELECT ... FOR UPDATE`), counts confirmed bookings and
+  writes the seed value in one transaction; there is no test that races it against a booking, so
+  that guarantee is argued from the locking order (booking and cancel update the same row), not
+  proven.
+- **Daily redeploy workflow** (`demo-reset.yml`) is configuration with no red test, like the CI
+  and keep-alive workflows. It needs the `RENDER_DEPLOY_HOOK` repository secret; until it is set
+  the job fails with a clear message. The UptimeRobot monitor was added by the author in its
+  dashboard, so there is nothing for it in the repository beyond the README.
+- **The README was split** into a short front (shared-demo note, 5-minute tour, features, stack,
+  architecture, AI usage) and collapsible `<details>` blocks for the API reference, setup,
+  deployment, design decisions, the list of deviations and the known limitations.
+
 ## Other things a reviewer may spot
 
 - `a68270c` moved to "TypeScript 7" module resolution, then `1c6d027` pinned TypeScript 6.0.
