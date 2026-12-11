@@ -44,7 +44,7 @@ Co-authored-by: Claude <noreply@anthropic.com>
 - Git's default message cleanup collapses two empty lines into one, so commit with `git commit --cleanup=verbatim` (or `-F` with it) to keep both. Check with `git log -1 --format=%B` before moving on. Never rewrite pushed history to fix spacing.
 - Keep a running list of process deviations (test-after commits, schema-first chores, weak reds) in `docs/process-notes.md`, to be written up honestly in the README.
 - Never commit secrets. `.env` is ignored; only `.env.example` is tracked.
-- Chat logs of AI sessions go unedited into `prompts/`.
+- Chat logs of AI sessions go unedited into `prompts/`. The only changes allowed are redactions of secrets, tokens, local paths and personal data, each replaced by `<REDACTED>` (see `prompts/README.md`).
 
 ## 4. How to work with the user
 
