@@ -1,6 +1,6 @@
 # Test report
 
-Generated on **2026-12-11** from commit [`5a211e6`](https://github.com/princejsps12-ux/event-ticket-booking/commit/5a211e6afab1279048bc6684974ae3249b70002c)
+Generated on **2026-12-11** from commit [`3d13d1f`](https://github.com/princejsps12-ux/event-ticket-booking/commit/3d13d1f4ed2989d2f94fb9441e223cfe1a65fb39)
 (the commits after it only change documentation). Node v24.22.0.
 
 Both suites were run with coverage on a clean checkout of that commit's code:
@@ -16,9 +16,9 @@ cd frontend && npx vitest run --coverage
 
 | Suite | Test files | Tests | Passed | Failed | Skipped | Runtime |
 | --- | --- | --- | --- | --- | --- | --- |
-| Backend (Jest + Supertest, real Postgres) | 43 | 338 | 338 | 0 | 0 | 5.9 s |
+| Backend (Jest + Supertest, real Postgres) | 43 | 346 | 346 | 0 | 0 | 4.9 s |
 | Frontend (Vitest + React Testing Library + MSW) | 33 | 275 | 275 | 0 | 0 | 4.9 s |
-| **Total** | **76** | **613** | **613** | **0** | **0** | |
+| **Total** | **76** | **621** | **621** | **0** | **0** | |
 
 `npm run check` (format check, lint, typecheck, tests) also passes in both packages, and the same
 gate runs in CI on every push (see the CI badge in the README).
@@ -29,7 +29,7 @@ Whole-package totals (the headline numbers):
 
 | Suite | Lines | Branches | Functions | Statements |
 | --- | --- | --- | --- | --- |
-| Backend | 98.84% (513/519) | 91.66% (165/180) | 100.00% (118/118) | 97.54% (556/570) |
+| Backend | 98.85% (520/526) | 91.93% (171/186) | 100.00% (119/119) | 97.57% (563/577) |
 | Frontend | 99.26% (676/681) | 96.67% (524/542) | 99.59% (246/247) | 98.47% (773/785) |
 
 ### Backend, by folder (`backend/src`)
@@ -43,13 +43,13 @@ Whole-package totals (the headline numbers):
 | `errors/` | 100.0% | 100.0% | 100.0% |
 | `lib/` | 91.7% | 100.0% | 100.0% |
 | `middleware/` | 100.0% | 100.0% | 100.0% |
-| `repositories/` | 94.1% | 81.6% | 100.0% |
+| `repositories/` | 94.3% | 82.5% | 100.0% |
 | `routes/` | 100.0% | 100.0% | 100.0% |
 | `schemas/` | 100.0% | 100.0% | 100.0% |
 | `security/` | 100.0% | 83.3% | 100.0% |
-| `seed/` | 100.0% | 78.6% | 100.0% |
+| `seed/` | 100.0% | 81.2% | 100.0% |
 | `services/` | 100.0% | 100.0% | 100.0% |
-| **All files** | **98.84%** | **91.66%** | **100.00%** |
+| **All files** | **98.85%** | **91.93%** | **100.00%** |
 
 ### Frontend, by folder (`frontend/src`)
 
