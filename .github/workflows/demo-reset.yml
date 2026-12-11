@@ -1,0 +1,32 @@
+name: Demo reset
+
+# The demo is shared and its admin login is public, so anyone can sell an event out or delete it.
+# Once a day this asks Render to redeploy the API. The build runs the idempotent demo seed, which
+# moves the demo events' dates forward and puts their seats back to the seeded value (unless a
+# confirmed booking exists). The old version keeps serving until the new one is ready.
+#
+# Needs the repository secret RENDER_DEPLOY_HOOK: the "Deploy Hook" URL from the Render service's
+# Settings page. Treat it like a password: anyone who has it can trigger deploys.
+on:
+  schedule:
+    - cron: "30 21 * * *" # 03:00 IST
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger a Render deploy
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::error::The RENDER_DEPLOY_HOOK repository secret is not set"
+            exit 1
+          fi
+          # -sS hides the progress meter but still reports errors; the URL itself is never printed.
+          curl --fail -sS --max-time 60 -X POST "$RENDER_DEPLOY_HOOK" > /dev/null
+          echo "Deploy requested"
