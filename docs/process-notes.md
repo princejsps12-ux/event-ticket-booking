@@ -287,6 +287,23 @@ errors, checked by running it) and then green; no green commit touches `frontend
   architecture, AI usage) and collapsible `<details>` blocks for the API reference, setup,
   deployment, design decisions, the list of deviations and the known limitations.
 
+## Admin password rotation
+
+- **Why:** the real admin password was printed once in a Claude Code chat (the deployment session)
+  and those logs are published, redacted. The password therefore has to change, and the seed used to
+  skip an existing admin, so `ADMIN_PASSWORD` could not be changed after the first deploy.
+- **Red `63e42d8`, green `3d13d1f`.** The seed now replaces the hash when `ADMIN_PASSWORD` does not
+  match, through `UserRepository.updateAdminPasswordHash`, one `updateMany` whose `WHERE` has both the
+  email and `role = ADMIN`. Four of the new tests failed on assertions in the red commit; the
+  never-touch-another-user and refuse-a-USER tests passed against the stub and are regression
+  guards, never red. The red commit also holds the stubs, and a one-line addition to an inline
+  repository in `AuthService.login.test.ts` so it still implements the interface. The old
+  "does not touch the password" test was replaced because that behaviour changed on purpose.
+- **Side effect:** the demo admin seed uses the same function, so each deploy also resets that
+  public account's password to the published one.
+- **Not covered:** the real admin hash is only changed when the Render env var is changed and a
+  deploy runs; tokens already issued stay valid until they expire (one hour).
+
 ## Other things a reviewer may spot
 
 - `a68270c` moved to "TypeScript 7" module resolution, then `1c6d027` pinned TypeScript 6.0.
