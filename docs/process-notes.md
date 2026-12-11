@@ -193,8 +193,8 @@ errors, checked by running it) and then green; no green commit touches `frontend
   of the two app tests ("shows nothing when the server answers promptly") passed on arrival; it is
   a guard. The monitor is tested with fake timers; the app tests use real timers and a 50 ms
   threshold instead of faking time under Testing Library.
-- Known polish gap: the seed derives each event's time of day from "now + 18 hours", so events
-  start at odd times such as 9:18 AM IST. Dates are right, clock times are arbitrary.
+- Polish gap, fixed in the next section: the seed first derived each event's time of day from
+  "now + 18 hours", so events started at odd times such as 9:18 AM IST.
 - The live click-through (`docs/screenshots/live/`) was scripted with `puppeteer-core` and the local
   Chrome from a scratch folder, typing the published demo passwords into the real login form. Two
   earlier script attempts failed on timing (not waiting for a list to load) after creating real
@@ -202,6 +202,24 @@ errors, checked by running it) and then green; no green commit touches `frontend
   failed run of the admin half also created, and I deleted, a `LIVE-QA` test event.
 - The Render service redeployed from the push and re-ran the seeds; the live event dates were
   checked through the API afterwards.
+
+## IST start times and the one-off live cleanup
+
+- `cd36c92` (red) and `feat: schedule demo events at realistic IST start times...` (green): the red
+  test checks the IST wall-clock time per category (concerts 19:30, conferences 10:00, sports 06:00,
+  theatre 20:00; IST is UTC+05:30 all year). It failed on an assertion ("19:30" vs "09:30"). Stored
+  as UTC; the seed picks the IST calendar day of "now + offset" and sets the time on it. The earlier
+  date-window tests still pass. Nothing needed a stub.
+- The `docs/screenshots/live/` shots predate this change, so their clock times are the old
+  arbitrary ones; the README says so rather than retaking them.
+- **One-off, manual, not in the seed and not in git:** the five cancelled Hamlet bookings left by my
+  failed click-through runs were deleted from the live Neon database with a single transaction
+  (`DELETE FROM "Booking" WHERE status = 'CANCELLED' AND "userId" = <demo user>`), after a read-only
+  query showed exactly those five rows, and the only bookings in the whole database. The
+  transaction rolled back unless it deleted exactly 5. Cancelled bookings had already returned
+  their seats, so event seat counts were untouched (DEMO-HAMLET still 120). The connection string
+  was passed as an environment variable for that one command and not written to any file. This was
+  done by direct SQL because the API has no way to delete a booking.
 
 ## Other things a reviewer may spot
 

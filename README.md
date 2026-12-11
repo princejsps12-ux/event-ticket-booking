@@ -21,11 +21,12 @@ over 5 seconds the app shows "Waking up the server, this can take up to a minute
 | User  | `demo-user@boxoffice.dev`  | `demo-user-2026`  |
 | Admin | `demo-admin@boxoffice.dev` | `demo-admin-2026` |
 
-These are throwaway accounts for reviewers, on a database that holds only demo data. The demo user
-already has a few cancelled Hamlet bookings from the click-through below; book anything you like.
+These are throwaway accounts for reviewers, on a database that holds only demo data. The demo
+user starts with an empty My Bookings; book anything you like.
 
 Demo events: well stocked ones start 1 to 3 months after the last deploy, the sold-out and the
-nearly sold-out one 2 to 4 weeks after it. Every Render build re-runs the idempotent seed, which
+nearly sold-out one 2 to 4 weeks after it, at local IST times (concerts 7:30 PM, conferences
+10:00 AM, sports 6:00 AM, theatre 8:00 PM). Every Render build re-runs the idempotent seed, which
 moves existing demo events (matched by code) to fresh dates and leaves price and seats alone.
 
 ### Deployment
@@ -43,7 +44,8 @@ returned), a USER refused on admin create (403), admin create and delete.
 ### Live click-through (desktop screenshots)
 
 Taken from the live Vercel site with a real Chrome, signed in as the demo user and then the demo
-admin.
+admin, before the demo events' start times were set to the IST times above (so the clock times
+in these shots, such as 9:18 AM, are the older arbitrary ones).
 
 | User                                                                | Admin                                                                    |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------ |
