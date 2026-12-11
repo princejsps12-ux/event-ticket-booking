@@ -22,6 +22,23 @@ describe('PrismaEventRepository', () => {
 
   beforeEach(resetDb);
 
+  describe('findByCode', () => {
+    it('returns the event with that code', async () => {
+      const created = await createEvent({ code: 'EVT-9', name: 'Found Me' });
+
+      const found = await repository.findByCode('EVT-9');
+
+      expect(found?.id).toBe(created.id);
+      expect(found?.name).toBe('Found Me');
+    });
+
+    it('returns null for an unknown code', async () => {
+      await createEvent({ code: 'EVT-9' });
+
+      expect(await repository.findByCode('EVT-1')).toBeNull();
+    });
+  });
+
   describe('create', () => {
     it('returns the stored event as a successful outcome', async () => {
       const outcome = await repository.create(newEvent);

@@ -3,11 +3,19 @@ import { PrismaEventRepository } from '../../src/repositories/PrismaEventReposit
 import { seedDemoEvents } from '../../src/seed/seedDemoEvents';
 import { resetDb } from '../helpers/db';
 
+const DAY = 24 * 60 * 60 * 1000;
 const now = new Date('2026-12-11T10:00:00Z');
 
-function runSeed() {
-  return seedDemoEvents({ events: new PrismaEventRepository(prisma) }, now);
+function runSeed(at: Date = now) {
+  return seedDemoEvents({ events: new PrismaEventRepository(prisma) }, at);
 }
+
+function daysAfter(date: Date, from: Date): number {
+  return (date.getTime() - from.getTime()) / DAY;
+}
+
+/** The sold-out and nearly sold-out events: the only ones with 5 seats or fewer. */
+const isScarce = (event: { seatsAvailable: number }) => event.seatsAvailable <= 5;
 
 describe('seedDemoEvents', () => {
   beforeEach(resetDb);
@@ -16,7 +24,7 @@ describe('seedDemoEvents', () => {
     const result = await runSeed();
 
     const events = await prisma.event.findMany();
-    expect(result).toEqual({ created: events.length, skipped: 0 });
+    expect(result).toEqual({ created: events.length, rescheduled: 0 });
     expect(events.length).toBeGreaterThanOrEqual(6);
     expect(events.every((event) => event.dateTime > now)).toBe(true);
     expect(new Set(events.map((event) => event.category)).size).toBeGreaterThanOrEqual(3);
@@ -31,17 +39,43 @@ describe('seedDemoEvents', () => {
     expect(seats.filter((count) => count >= 50).length).toBeGreaterThanOrEqual(4);
   });
 
-  it('is idempotent: a second run creates nothing and leaves edited events alone', async () => {
+  it('dates well stocked events 1 to 3 months out and the scarce ones 2 to 4 weeks out', async () => {
     await runSeed();
-    expect(await prisma.event.count()).toBeGreaterThan(0);
-    const [first] = await prisma.event.findMany({ orderBy: { code: 'asc' } });
-    await prisma.event.update({ where: { id: first.id }, data: { ticketPrice: '1.00' } });
 
-    const second = await runSeed();
+    const events = await prisma.event.findMany();
+    const scarce = events.filter(isScarce);
+    const stocked = events.filter((event) => !isScarce(event));
+    expect(scarce).toHaveLength(2);
+    for (const event of scarce) {
+      expect(daysAfter(event.dateTime, now)).toBeGreaterThanOrEqual(14);
+      expect(daysAfter(event.dateTime, now)).toBeLessThanOrEqual(28);
+    }
+    for (const event of stocked) {
+      expect(daysAfter(event.dateTime, now)).toBeGreaterThanOrEqual(30);
+      expect(daysAfter(event.dateTime, now)).toBeLessThanOrEqual(90);
+    }
+  });
 
-    expect(second.created).toBe(0);
-    expect(second.skipped).toBe(await prisma.event.count());
-    const after = await prisma.event.findUniqueOrThrow({ where: { id: first.id } });
-    expect(after.ticketPrice.toString()).toBe('1');
+  it('on a later run moves existing events to fresh dates and touches nothing else', async () => {
+    await runSeed();
+    const before = await prisma.event.findMany({ orderBy: { code: 'asc' } });
+    expect(before.length).toBeGreaterThan(0);
+    await prisma.event.update({
+      where: { id: before[0].id },
+      data: { ticketPrice: '1.00', seatsAvailable: 7 },
+    });
+    const later = new Date(now.getTime() + 60 * DAY);
+
+    const result = await runSeed(later);
+
+    expect(result).toEqual({ created: 0, rescheduled: before.length });
+    const after = await prisma.event.findMany({ orderBy: { code: 'asc' } });
+    expect(after).toHaveLength(before.length);
+    expect(after.every((event) => event.dateTime > later)).toBe(true);
+    expect(after[0].ticketPrice.toString()).toBe('1');
+    expect(after[0].seatsAvailable).toBe(7);
+    expect(after.slice(1).map((event) => event.seatsAvailable)).toEqual(
+      before.slice(1).map((event) => event.seatsAvailable),
+    );
   });
 });

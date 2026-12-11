@@ -3,7 +3,7 @@ import { EventRepository } from '../repositories/EventRepository';
 
 export interface SeedDemoEventsResult {
   created: number;
-  skipped: number;
+  rescheduled: number;
 }
 
 const HOUR = 60 * 60 * 1000;
@@ -94,12 +94,12 @@ export async function seedDemoEvents(
   { events }: { events: EventRepository },
   now: Date = new Date(),
 ): Promise<SeedDemoEventsResult> {
-  const result: SeedDemoEventsResult = { created: 0, skipped: 0 };
+  const result: SeedDemoEventsResult = { created: 0, rescheduled: 0 };
   for (const { startsInDays, ...event } of DEMO_EVENTS) {
     const dateTime = new Date(now.getTime() + startsInDays * DAY + 18 * HOUR);
     const outcome = await events.create({ ...event, dateTime });
     if (outcome.ok) result.created += 1;
-    else result.skipped += 1;
+    else result.rescheduled += 1;
   }
   return result;
 }

@@ -40,6 +40,10 @@ export class PrismaEventRepository implements EventRepository {
     return row && toEvent(row);
   }
 
+  async findByCode(_code: string): Promise<Event | null> {
+    return null;
+  }
+
   async update(
     id: string,
     changes: EventUpdate,
