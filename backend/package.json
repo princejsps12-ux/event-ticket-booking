@@ -18,7 +18,8 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:migrate:test": "DATABASE_URL=postgresql://ticket:ticket@localhost:5435/ticket_test?schema=public prisma migrate deploy",
-    "db:seed": "tsx src/seed/runSeedAdmin.ts"
+    "db:seed": "tsx src/seed/runSeedAdmin.ts",
+    "db:seed:demo": "tsx src/seed/runSeedDemo.ts"
   },
   "license": "ISC",
   "type": "commonjs",
