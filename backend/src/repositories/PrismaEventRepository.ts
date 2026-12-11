@@ -40,8 +40,9 @@ export class PrismaEventRepository implements EventRepository {
     return row && toEvent(row);
   }
 
-  async findByCode(_code: string): Promise<Event | null> {
-    return null;
+  async findByCode(code: string): Promise<Event | null> {
+    const row = await this.prisma.event.findUnique({ where: { code } });
+    return row && toEvent(row);
   }
 
   async update(

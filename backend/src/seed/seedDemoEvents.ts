@@ -18,7 +18,7 @@ const DEMO_EVENTS: ReadonlyArray<Omit<NewEvent, 'dateTime'> & { startsInDays: nu
     category: 'CONCERT',
     ticketPrice: '1499.00',
     seatsAvailable: 250,
-    startsInDays: 9,
+    startsInDays: 40,
   },
   {
     code: 'DEMO-INDIE',
@@ -36,7 +36,7 @@ const DEMO_EVENTS: ReadonlyArray<Omit<NewEvent, 'dateTime'> & { startsInDays: nu
     category: 'CONFERENCE',
     ticketPrice: '4999.00',
     seatsAvailable: 400,
-    startsInDays: 30,
+    startsInDays: 80,
   },
   {
     code: 'DEMO-AICONF',
@@ -45,7 +45,7 @@ const DEMO_EVENTS: ReadonlyArray<Omit<NewEvent, 'dateTime'> & { startsInDays: nu
     category: 'CONFERENCE',
     ticketPrice: '7500.00',
     seatsAvailable: 150,
-    startsInDays: 45,
+    startsInDays: 60,
   },
   {
     code: 'DEMO-DERBY',
@@ -54,7 +54,7 @@ const DEMO_EVENTS: ReadonlyArray<Omit<NewEvent, 'dateTime'> & { startsInDays: nu
     category: 'SPORTS',
     ticketPrice: '799.00',
     seatsAvailable: 800,
-    startsInDays: 12,
+    startsInDays: 35,
   },
   {
     code: 'DEMO-MARATHON',
@@ -63,7 +63,7 @@ const DEMO_EVENTS: ReadonlyArray<Omit<NewEvent, 'dateTime'> & { startsInDays: nu
     category: 'SPORTS',
     ticketPrice: '350.00',
     seatsAvailable: 1200,
-    startsInDays: 21,
+    startsInDays: 55,
   },
   {
     code: 'DEMO-HAMLET',
@@ -72,7 +72,7 @@ const DEMO_EVENTS: ReadonlyArray<Omit<NewEvent, 'dateTime'> & { startsInDays: nu
     category: 'THEATRE',
     ticketPrice: '1250.00',
     seatsAvailable: 120,
-    startsInDays: 7,
+    startsInDays: 45,
   },
   {
     code: 'DEMO-GALA',
@@ -81,14 +81,26 @@ const DEMO_EVENTS: ReadonlyArray<Omit<NewEvent, 'dateTime'> & { startsInDays: nu
     category: 'CONCERT',
     ticketPrice: '3999.00',
     seatsAvailable: 0,
-    startsInDays: 20,
+    startsInDays: 21,
   },
 ];
 
+/** Moves the event with this code to a new date; false if it vanished since the create. */
+async function reschedule(events: EventRepository, code: string, dateTime: Date): Promise<boolean> {
+  const existing = await events.findByCode(code);
+  if (!existing) return false;
+  const outcome = await events.update(existing.id, { dateTime });
+  return outcome.ok;
+}
+
 /**
  * Inserts a handful of realistic events so a fresh deployment is not empty: a nearly sold-out
- * one and a sold-out one among them. Safe to run repeatedly: an event whose code already exists
- * is left exactly as it is, so an admin's edits are never overwritten.
+ * one and a sold-out one among them. Well stocked events start 1 to 3 months out and the two
+ * scarce ones 2 to 4 weeks out, so nothing expires while the demo is being reviewed.
+ *
+ * Safe to run repeatedly: an event whose code already exists only has its date moved to the
+ * same offset from "now", so the demo stays upcoming. Price, seats and every other field,
+ * including an admin's edits, are left alone.
  */
 export async function seedDemoEvents(
   { events }: { events: EventRepository },
@@ -98,8 +110,11 @@ export async function seedDemoEvents(
   for (const { startsInDays, ...event } of DEMO_EVENTS) {
     const dateTime = new Date(now.getTime() + startsInDays * DAY + 18 * HOUR);
     const outcome = await events.create({ ...event, dateTime });
-    if (outcome.ok) result.created += 1;
-    else result.rescheduled += 1;
+    if (outcome.ok) {
+      result.created += 1;
+    } else if (await reschedule(events, event.code, dateTime)) {
+      result.rescheduled += 1;
+    }
   }
   return result;
 }
