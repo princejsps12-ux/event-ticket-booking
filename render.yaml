@@ -7,9 +7,10 @@ services:
     plan: free
     region: singapore
     rootDir: backend
-    # devDependencies are needed to build (tsc, prisma). Migrations run at the end of the build,
-    # so a failed migration fails the deploy and the previous version keeps serving.
-    buildCommand: npm ci --include=dev && npm run build && npx prisma migrate deploy
+    # devDependencies are needed to build (tsc, prisma, tsx). Migrations, then the idempotent
+    # seeds, run at the end of the build, so a failed migration fails the deploy and the
+    # previous version keeps serving.
+    buildCommand: npm ci --include=dev && npm run build && npx prisma migrate deploy && npm run db:seed && npm run db:seed:demo && npm run db:seed:demo-admin
     startCommand: npm start
     healthCheckPath: /health
     envVars:
