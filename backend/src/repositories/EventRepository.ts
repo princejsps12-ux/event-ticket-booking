@@ -19,8 +19,6 @@ export interface EventFilter {
 export interface EventRepository {
   /** The stored event, or CODE_EXISTS when another event already has this code. */
   create(newEvent: NewEvent): Promise<Outcome<Event, 'CODE_EXISTS'>>;
-  /** The event, or null when no event has this id. */
-  findById(id: string): Promise<Event | null>;
   /** The event with this exact (already canonical) code, or null. */
   findByCode(code: string): Promise<Event | null>;
   /** The updated event, NOT_FOUND for an unknown id, or CODE_EXISTS when the new code is taken. */
