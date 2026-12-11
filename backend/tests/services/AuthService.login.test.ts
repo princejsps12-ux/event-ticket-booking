@@ -16,6 +16,9 @@ class EmptyUserRepository implements UserRepository {
   findByEmail(): Promise<User | null> {
     return Promise.resolve(null);
   }
+  updateAdminPasswordHash(): Promise<Outcome<void, 'NOT_FOUND'>> {
+    return Promise.resolve({ ok: false, reason: 'NOT_FOUND' });
+  }
 }
 
 describe('AuthService.login timing safety', () => {

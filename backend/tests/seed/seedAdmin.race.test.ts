@@ -24,3 +24,27 @@ describe('seedAdmin when the email is taken between the lookup and the insert', 
     );
   });
 });
+
+// The admin can be demoted or removed by hand between the lookup and the update.
+describe('seedAdmin when the admin disappears between the lookup and the password update', () => {
+  it('fails with a clear message instead of claiming the password was updated', async () => {
+    const users = fakeUserRepository();
+    users.findByEmail.mockResolvedValue({
+      id: 'admin-id',
+      name: 'Site Admin',
+      email: 'admin@example.com',
+      passwordHash: 'old-hash',
+      role: 'ADMIN',
+      createdAt: new Date(),
+    });
+    users.updateAdminPasswordHash.mockResolvedValue({ ok: false, reason: 'NOT_FOUND' });
+    const passwordHasher: PasswordHasher = {
+      hash: jest.fn().mockResolvedValue('new-hash'),
+      compare: jest.fn().mockResolvedValue(false),
+    };
+
+    await expect(seedAdmin({ users, passwordHasher }, adminEnv)).rejects.toThrow(
+      /admin@example.com.*run it again/,
+    );
+  });
+});

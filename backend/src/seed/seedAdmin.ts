@@ -16,6 +16,8 @@ export interface SeedAdminDeps {
 
 export interface SeedAdminResult {
   created: boolean;
+  /** An existing admin's password hash was replaced because ADMIN_PASSWORD no longer matched. */
+  passwordUpdated: boolean;
   email: string;
 }
 
@@ -38,7 +40,7 @@ export async function seedAdmin(
     if (existing.role !== 'ADMIN') {
       throw new Error(`User ${email} already exists and is not an ADMIN; refusing to promote it`);
     }
-    return { created: false, email };
+    return { created: false, passwordUpdated: false, email };
   }
 
   const passwordHash = await passwordHasher.hash(password);
@@ -47,5 +49,5 @@ export async function seedAdmin(
     // Another seed run inserted it after our lookup. Do not guess whether it is an ADMIN.
     throw new Error(`User ${email} already exists (created by another run); run the seed again`);
   }
-  return { created: true, email };
+  return { created: true, passwordUpdated: false, email };
 }

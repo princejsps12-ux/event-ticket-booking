@@ -26,7 +26,7 @@ describe('seedAdmin', () => {
   it('creates an ADMIN from the ADMIN_* environment values with a hashed password', async () => {
     const result = await runSeed();
 
-    expect(result).toEqual({ created: true, email: 'admin@example.com' });
+    expect(result).toEqual({ created: true, passwordUpdated: false, email: 'admin@example.com' });
     const admin = await prisma.user.findUniqueOrThrow({ where: { email: 'admin@example.com' } });
     expect(admin.role).toBe('ADMIN');
     expect(admin.name).toBe('Site Admin');
@@ -48,16 +48,63 @@ describe('seedAdmin', () => {
     expect(payload.role).toBe('ADMIN');
   });
 
-  it('is idempotent: running twice keeps one admin and does not touch the password', async () => {
+  it('is idempotent: running twice with the same password keeps one admin and the same hash', async () => {
     await runSeed();
     const before = await prisma.user.findUniqueOrThrow({ where: { email: 'admin@example.com' } });
 
-    const second = await runSeed({ ...adminEnv, ADMIN_PASSWORD: 'a-different-password' });
+    const second = await runSeed();
 
-    expect(second).toEqual({ created: false, email: 'admin@example.com' });
+    expect(second).toEqual({ created: false, passwordUpdated: false, email: 'admin@example.com' });
     expect(await prisma.user.count()).toBe(1);
     const after = await prisma.user.findUniqueOrThrow({ where: { email: 'admin@example.com' } });
     expect(after.passwordHash).toBe(before.passwordHash);
+  });
+
+  describe('when ADMIN_PASSWORD no longer matches the stored hash', () => {
+    const rotated = { ...adminEnv, ADMIN_PASSWORD: 'a-rotated-admin-password' };
+
+    it('replaces the hash so only the new password works, and keeps everything else', async () => {
+      await runSeed();
+      const before = await prisma.user.findUniqueOrThrow({ where: { email: 'admin@example.com' } });
+
+      const result = await runSeed(rotated);
+
+      expect(result).toEqual({ created: false, passwordUpdated: true, email: 'admin@example.com' });
+      expect(await prisma.user.count()).toBe(1);
+      const after = await prisma.user.findUniqueOrThrow({ where: { email: 'admin@example.com' } });
+      expect(await bcrypt.compare(rotated.ADMIN_PASSWORD, after.passwordHash)).toBe(true);
+      expect(await bcrypt.compare(adminEnv.ADMIN_PASSWORD, after.passwordHash)).toBe(false);
+      expect({ ...after, passwordHash: '' }).toEqual({ ...before, passwordHash: '' });
+    });
+
+    it('lets the admin log in with the new password and refuses the old one', async () => {
+      await runSeed();
+      await runSeed(rotated);
+      const app = createApp();
+
+      const fresh = await request(app)
+        .post('/api/auth/login')
+        .send({ email: 'admin@example.com', password: rotated.ADMIN_PASSWORD });
+      const stale = await request(app)
+        .post('/api/auth/login')
+        .send({ email: 'admin@example.com', password: adminEnv.ADMIN_PASSWORD });
+
+      expect(fresh.status).toBe(200);
+      expect(stale.status).toBe(401);
+    });
+
+    it('does not touch any other user', async () => {
+      await runSeed();
+      const other = await createUser({ email: 'other-admin@example.com', role: 'ADMIN' });
+      const user = await createUser({ email: 'user@example.com', role: 'USER' });
+
+      await runSeed(rotated);
+
+      for (const untouched of [other, user]) {
+        const after = await prisma.user.findUniqueOrThrow({ where: { id: untouched.id } });
+        expect(after.passwordHash).toBe(untouched.passwordHash);
+      }
+    });
   });
 
   it('refuses to silently promote an existing non-admin user', async () => {
@@ -67,6 +114,7 @@ describe('seedAdmin', () => {
 
     const user = await prisma.user.findUniqueOrThrow({ where: { email: 'admin@example.com' } });
     expect(user.role).toBe('USER');
+    expect(await bcrypt.compare('password123', user.passwordHash)).toBe(true);
   });
 
   it.each([

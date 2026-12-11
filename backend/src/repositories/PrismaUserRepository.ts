@@ -19,6 +19,13 @@ export class PrismaUserRepository implements UserRepository {
     }
   }
 
+  async updateAdminPasswordHash(
+    _email: string,
+    _passwordHash: string,
+  ): Promise<Outcome<void, 'NOT_FOUND'>> {
+    return { ok: false, reason: 'NOT_FOUND' };
+  }
+
   findByEmail(email: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { email } });
   }

@@ -1,6 +1,6 @@
 import { prisma } from '../../src/lib/prisma';
 import { PrismaUserRepository } from '../../src/repositories/PrismaUserRepository';
-import { resetDb } from '../helpers/db';
+import { createUser, resetDb } from '../helpers/db';
 
 const newUser = {
   name: 'Alice',
@@ -33,5 +33,51 @@ describe('PrismaUserRepository.create', () => {
       reason: 'EMAIL_EXISTS',
     });
     expect(await prisma.user.count()).toBe(1);
+  });
+});
+
+describe('PrismaUserRepository.updateAdminPasswordHash', () => {
+  const repository = new PrismaUserRepository(prisma);
+
+  beforeEach(resetDb);
+
+  it('replaces the hash of the admin with that email and nothing else about them', async () => {
+    const admin = await createUser({ email: 'admin@example.com', role: 'ADMIN' });
+
+    await expect(
+      repository.updateAdminPasswordHash('admin@example.com', 'new-hash'),
+    ).resolves.toEqual({ ok: true, value: undefined });
+
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: admin.id } });
+    expect(after.passwordHash).toBe('new-hash');
+    expect({ ...after, passwordHash: '' }).toEqual({ ...admin, passwordHash: '' });
+  });
+
+  it('reports an unknown email as NOT_FOUND', async () => {
+    await expect(repository.updateAdminPasswordHash('nobody@example.com', 'x')).resolves.toEqual({
+      ok: false,
+      reason: 'NOT_FOUND',
+    });
+  });
+
+  it('never touches a USER, even one with that email', async () => {
+    const user = await createUser({ email: 'admin@example.com', role: 'USER' });
+
+    await expect(
+      repository.updateAdminPasswordHash('admin@example.com', 'new-hash'),
+    ).resolves.toEqual({ ok: false, reason: 'NOT_FOUND' });
+
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(after.passwordHash).toBe(user.passwordHash);
+  });
+
+  it('changes only the admin with that email, not another admin', async () => {
+    await createUser({ email: 'admin@example.com', role: 'ADMIN' });
+    const other = await createUser({ email: 'other-admin@example.com', role: 'ADMIN' });
+
+    await repository.updateAdminPasswordHash('admin@example.com', 'new-hash');
+
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: other.id } });
+    expect(after.passwordHash).toBe(other.passwordHash);
   });
 });

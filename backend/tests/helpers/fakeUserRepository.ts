@@ -5,5 +5,6 @@ export function fakeUserRepository(): jest.Mocked<UserRepository> {
   return {
     create: jest.fn(),
     findByEmail: jest.fn(),
+    updateAdminPasswordHash: jest.fn(),
   };
 }
