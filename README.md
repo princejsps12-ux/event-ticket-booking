@@ -3,35 +3,52 @@
 [![CI](https://github.com/princejsps12-ux/event-ticket-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/princejsps12-ux/event-ticket-booking/actions/workflows/ci.yml)
 
 Browse upcoming events, book tickets without ever overselling a seat, cancel, and manage events as
-an admin. A full-stack take-home for Incubyte, built test-first: every behaviour has a failing
-`test:` commit followed by a passing `feat:` commit in the git history.
+an admin. A full-stack take-home for Incubyte, built test-first: nearly every behaviour starts as a
+failing `test:` commit followed by a passing `feat:` commit in the git history.
 
-- **Live app:** https://event-ticket-booking-alpha.vercel.app (Vercel)
-- **Live API:** https://event-ticket-booking-api-8r45.onrender.com (Render, health check at `/health`)
-- **Database:** Neon Postgres
+> **Shared demo.** The live app is public and its admin login is published on purpose, so you are
+> welcome to try everything: book, cancel, create, edit and delete events. It resets daily: a
+> scheduled job redeploys the API at about 03:00 IST, and the demo seed then moves the demo events'
+> dates forward and puts their seats back, unless a confirmed booking exists. Bookings you leave
+> confirmed (and events you create) stay until cancelled or deleted, so please cancel what you book.
 
-| Role  | Email                      | Password          |
-| ----- | -------------------------- | ----------------- |
-| User  | `demo-user@boxoffice.dev`  | `demo-user-2026`  |
-| Admin | `demo-admin@boxoffice.dev` | `demo-admin-2026` |
+## 5-minute tour
 
-These are throwaway accounts on a database that holds only demo data. The demo user starts with an
-empty My Bookings; book anything you like. The API runs on Render's free tier, which sleeps when
-idle: a scheduled workflow pings it every 10 minutes, and if a request still takes over 5 seconds
-the app shows "Waking up the server, this can take up to a minute".
+1. **Open the live app:** https://event-ticket-booking-alpha.vercel.app (API:
+   https://event-ticket-booking-api-8r45.onrender.com, Neon Postgres). Sign in with a demo login.
+   If the API was asleep, the first request can take up to a minute and the app says so.
 
-**Reviewing in 5 minutes?** [Features](#features-and-the-assessment-requirements) ·
-[Architecture and concurrency](#architecture) · [API reference](#api-reference) ·
-[Test report](docs/test-report.md) · [TDD process](#tdd-process) · [My AI usage](#my-ai-usage) ·
-[Chat logs](prompts/README.md)
+   | Role  | Email                      | Password          |
+   | ----- | -------------------------- | ----------------- |
+   | User  | `demo-user@boxoffice.dev`  | `demo-user-2026`  |
+   | Admin | `demo-admin@boxoffice.dev` | `demo-admin-2026` |
+
+2. **What you will see** (desktop screenshots of the live site):
+
+   | Dashboard                                                           | Booking confirmed                                                                  | Admin: manage events                                                       |
+   | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+   | <img src="docs/screenshots/live/02-dashboard.png" alt="Dashboard"> | <img src="docs/screenshots/live/05-booking-confirmed.png" alt="Booking confirmed"> | <img src="docs/screenshots/live/09-admin-events.png" alt="Manage events"> |
+
+3. **The three strongest engineering points:**
+   - **It cannot oversell.** Booking is one conditional `UPDATE ... WHERE seatsAvailable >= n` in the
+     same transaction as the booking insert, with a price snapshot taken from the locked row. Parallel
+     requests against a real Postgres prove it, and a mutation check proved the tests can fail
+     ([how](#how-concurrency-is-handled)).
+   - **Money is exact end to end.** `Decimal(10,2)` in the database, prices as strings in the API,
+     `BigInt` paise in the UI. No float touches a price or a total.
+   - **The history is the evidence.** 92 `test:` commits, most of them failing red tests followed by
+     the code that passes them; 613 tests, CI green on every push; every departure from strict
+     red-green is listed with commit hashes in [docs/process-notes.md](docs/process-notes.md)
+     ([TDD process](#tdd-process)).
+
+4. **Where to look next:** [Features](#features-and-the-assessment-requirements) ·
+   [Architecture](#architecture) · [API reference](#api-reference) ·
+   [Test report](docs/test-report.md) · [My AI usage](#my-ai-usage) · [Chat logs](prompts/README.md)
 
 ## Screenshots
 
-Taken from the live site (desktop, 1440 px wide).
-
-| Dashboard                                                         | Booking confirmed                                                           | Admin: manage events                                                  |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| <img src="docs/screenshots/live/02-dashboard.png" alt="Dashboard"> | <img src="docs/screenshots/live/05-booking-confirmed.png" alt="Booking confirmed"> | <img src="docs/screenshots/live/09-admin-events.png" alt="Manage events"> |
+The three above are the highlights; the rest of the live click-through and the phone layouts are
+below (desktop shots are 1440 px wide, taken from the live site).
 
 <details>
 <summary>All screenshots: the full live click-through and the phone layouts</summary>
@@ -245,6 +262,9 @@ so with no token you get 401 even on an unknown id.
 | `GET /api/bookings/me`          | user  | Your bookings, newest first                             |
 | `POST /api/bookings/:id/cancel` | user  | Cancel your own booking                                 |
 
+<details>
+<summary>Request and response examples for every endpoint, and the error codes</summary>
+
 Every example below was run against a local server to get the exact output (ids shortened).
 
 ### `POST /api/auth/register`
@@ -425,7 +445,12 @@ the seats back.
 | 413 / 415 | `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_CHARSET`, `UNSUPPORTED_ENCODING` | Body-parser refusals.                  |
 | 500    | `INTERNAL_ERROR`                       | Anything unexpected. Logged on the server; the transaction rolls back. |
 
+</details>
+
 ## Local setup
+
+<details>
+<summary>Step-by-step setup for the backend and frontend</summary>
 
 Needs **Node 24** (what CI and Render run; the repo sets no `engines` field and older versions were
 not tried), **Docker** (for Postgres) and npm. These steps were run from a fresh `git clone`.
@@ -486,6 +511,8 @@ Prisma client is generated by the backend's own `postinstall` step.
 
 Then sign in with the admin you seeded, or register a user in the app.
 
+</details>
+
 ## Running the tests
 
 | Where       | Command                    | What it does                                                              |
@@ -501,7 +528,7 @@ Then sign in with the admin you seeded, or register a user in the app.
 database between tests and run serially. No hook runs the tests on commit, because it would block
 the deliberately failing red commits.
 
-Latest run (at commit `d736ccd`): **605 tests, all passing** (backend 330, frontend 275);
+Latest run (at commit `5a211e6`): **613 tests, all passing** (backend 338, frontend 275);
 line coverage 98.8% backend and 99.3% frontend. Full numbers, with branches and functions, are in
 [docs/test-report.md](docs/test-report.md).
 
@@ -511,22 +538,40 @@ report from each as an artifact.
 
 ## Deployment
 
+<details>
+<summary>Hosting, keeping the demo awake, and the daily reset</summary>
+
 `render.yaml` defines the API service: the build runs `prisma migrate deploy`, then the idempotent
 seeds, so a failed migration fails the deploy and the previous version keeps serving.
 `frontend/vercel.json` rewrites all routes to `index.html` so React Router URLs survive a refresh.
 Secrets (`DATABASE_URL`, `ADMIN_*`) are set in the Render dashboard, never committed.
-`keep-alive.yml` pings `/health` every 10 minutes (best effort: GitHub may delay scheduled runs and
-disables them after 60 days without repository activity).
 
-Demo events: well-stocked ones start 1 to 3 months after the last deploy, the sold-out and nearly
-sold-out ones 2 to 4 weeks after it, at local IST times (concerts 7:30 PM, conferences 10:00 AM,
-sports 6:00 AM, theatre 8:00 PM). Every Render build re-runs the seed, which moves existing demo
-events (matched by code) to fresh dates and leaves price and seats alone.
+**Keeping it awake.** Render's free tier sleeps after about 15 idle minutes. An **UptimeRobot**
+monitor pings `/health` every 5 minutes (the main defence), and `.github/workflows/keep-alive.yml`
+pings it every 10 minutes as a **backup** (GitHub may delay or skip scheduled runs, and disables
+them after 60 days without repository activity). If a request still takes over 5 seconds, the app
+shows "Waking up the server, this can take up to a minute".
+
+**Daily demo reset.** `.github/workflows/demo-reset.yml` posts to a Render deploy hook (repository
+secret `RENDER_DEPLOY_HOOK`) at 03:00 IST. The build re-runs migrations and the idempotent seeds
+while the old version keeps serving. The demo seed moves each demo event (matched by code) to a
+fresh date and puts its seats back to the seeded value, unless a confirmed booking exists. Price
+and other fields, events that reviewers create, and confirmed bookings are left alone: there is no
+API to delete a booking, so the reset never does.
+
+**Demo events:** well-stocked ones start 1 to 3 months after the last deploy, the sold-out and
+nearly sold-out ones 2 to 4 weeks after it, at local IST times (concerts 7:30 PM, conferences
+10:00 AM, sports 6:00 AM, theatre 8:00 PM).
+
+</details>
 
 ## Design decisions
 
 The reasoning behind the choices a reviewer may question. The longer account of how they came up,
 including the mistakes, is in [docs/process-notes.md](docs/process-notes.md).
+
+<details>
+<summary>The reasoning behind the backend and frontend choices</summary>
 
 **Backend**
 
@@ -536,7 +581,9 @@ including the mistakes, is in [docs/process-notes.md](docs/process-notes.md).
   more than being able to delete the event. The `ON DELETE RESTRICT` foreign key is the enforcement,
   so there is no check-then-delete race; the API only translates the database's refusal (409).
 - **Seats are protected.** Set once at creation, then only `add-seats` (atomic `+ n`) and bookings
-  change them; `PUT` rejects the field.
+  change them; `PUT` rejects the field. The one other writer is the demo reset
+  (`EventRepository.restoreSeats`, used only by the seed script, never the API): it locks the event
+  row, checks that no confirmed booking exists and writes the seeded count in one transaction.
 - **403, not 404, for someone else's booking.** Ids are random UUIDs, so confirming that one exists
   leaks nothing useful, and a distinct 403 is clearer for clients. An unknown id is still 404.
 - **A booking is judged at one instant.** The service passes its own clock reading to the
@@ -572,6 +619,8 @@ including the mistakes, is in [docs/process-notes.md](docs/process-notes.md).
   ticket says why. Cancelling asks first in an accessible dialog (focus trapped, Escape closes,
   focus returned) and shows the server's error inside it.
 
+</details>
+
 ## TDD process
 
 The rule (see [CLAUDE.md](CLAUDE.md)): never write production code before its test. Each behaviour is
@@ -604,6 +653,9 @@ the 59 non-red commits that have tests, and all passed.
 
 ### Where I deviated
 
+<details>
+<summary>Every departure from strict red-green, with hashes</summary>
+
 No red-green history of this size is perfect. Everything below is written down, with commit hashes,
 in [docs/process-notes.md](docs/process-notes.md), and none of it was hidden by rewriting pushed
 history.
@@ -632,7 +684,11 @@ history.
   red and green commits never ran in it, and later red/green pairs were pushed together so CI ran
   only on the tip. A red commit pushed alone would fail CI by design.
 
+</details>
+
 ## Known limitations
+<details>
+<summary>Backend, frontend and deployment limitations</summary>
 
 Backend (the first two were reproduced against the test database; each answers 500
 `INTERNAL_ERROR` and the transaction rolls back, so nothing is corrupted or half-written):
@@ -653,11 +709,15 @@ Frontend and deployment:
   only, so events that have already started cannot be edited, deleted or given seats from the UI.
 - **A 403 on an admin action cannot be reached by clicking** (the UI and the server read the role
   from the same token); its message is covered by tests only.
-- **Render's free tier sleeps.** The keep-alive workflow and the "waking up" notice soften it, but
-  the first request after a long idle can still take up to a minute.
-- **The demo seed only guarantees demo events stay upcoming for the review window**; after a few
-  months without a redeploy they will expire.
+- **Render's free tier sleeps.** The UptimeRobot monitor, the GitHub keep-alive backup and the
+  "waking up" notice soften it, but the first request after a long idle (or a deploy) can still
+  take up to a minute.
+- **The daily reset is best effort.** It needs the deploy-hook secret and a scheduled GitHub run
+  that may be delayed. It leaves confirmed bookings (and the seats they hold) and reviewer-created
+  events alone, so a booking someone forgets to cancel keeps its seats until it is cancelled.
 - **Coverage is not 100%.** The uncovered lines are listed in [docs/test-report.md](docs/test-report.md).
+
+</details>
 
 ## My AI usage
 
