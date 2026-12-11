@@ -9,7 +9,15 @@ const ApiContext = createContext<Api | null>(null);
  * the route guards then send the user to the login page: no page needs its own expiry handling.
  * The client is rebuilt when the token changes, so a new page never sends a stale token.
  */
-export function ApiProvider({ children, baseUrl }: { children: ReactNode; baseUrl?: string }) {
+export function ApiProvider({
+  children,
+  baseUrl,
+}: {
+  children: ReactNode;
+  baseUrl?: string;
+  /** How long a request may take before the "waking up" notice appears. Default 5 seconds. */
+  slowAfterMs?: number;
+}) {
   const { token, signOut } = useAuth();
 
   const api = useMemo(

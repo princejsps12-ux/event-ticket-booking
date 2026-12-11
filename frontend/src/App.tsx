@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
+import { SlowServerNotice } from '@/components/SlowServerNotice';
 import { AppShell } from '@/components/AppShell';
 import { AdminRoute, GuestRoute, ProtectedRoute } from '@/auth/ProtectedRoute';
 import { AdminEventsPage } from '@/pages/admin/AdminEventsPage';
@@ -12,25 +13,28 @@ import { RegisterPage } from '@/pages/RegisterPage';
 
 export function App() {
   return (
-    <Routes>
-      <Route element={<GuestRoute />}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-      </Route>
-      <Route element={<ProtectedRoute />}>
-        <Route element={<AppShell />}>
-          <Route path="/" element={<EventsPage />} />
-          <Route path="/bookings" element={<BookingsPage />} />
-          <Route element={<AdminRoute />}>
-            <Route path="/admin" element={<AdminEventsPage />} />
-            <Route path="/admin/events/new" element={<CreateEventPage />} />
-            <Route path="/admin/events/:id/edit" element={<EditEventPage />} />
-            {/* Unknown admin addresses are still behind the guard: users are sent home first. */}
-            <Route path="/admin/*" element={<NotFoundPage />} />
+    <>
+      <SlowServerNotice />
+      <Routes>
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppShell />}>
+            <Route path="/" element={<EventsPage />} />
+            <Route path="/bookings" element={<BookingsPage />} />
+            <Route element={<AdminRoute />}>
+              <Route path="/admin" element={<AdminEventsPage />} />
+              <Route path="/admin/events/new" element={<CreateEventPage />} />
+              <Route path="/admin/events/:id/edit" element={<EditEventPage />} />
+              {/* Unknown admin addresses are still behind the guard: users are sent home first. */}
+              <Route path="/admin/*" element={<NotFoundPage />} />
+            </Route>
           </Route>
         </Route>
-      </Route>
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </>
   );
 }
